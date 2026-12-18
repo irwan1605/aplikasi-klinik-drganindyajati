@@ -163,40 +163,58 @@
     font-size: 16px;
   }
 }
+.rmLetterhead, .rmSignatures { display:none }
+@page dentalA4 { size:A4 portrait; margin:10mm }
 @media print {
-  .odontogram {
-    print-color-adjust: exact;
-    break-inside: avoid;
-    font-size: 11px;
+  body:has(.printDental) { page:dentalA4 }
+  .dialog.printDental form > *:not(.clinical),
+  .dialog.printDental > .row,
+  .dialog.printDental .clinical button,
+  .printDental .clinical > p > br { display:none }
+  body:has(.printDental), .overlay:has(.printDental), .dialog.printDental,
+  .dialog.printDental form, .dialog.printDental .clinical {
+    display:block; background:white; margin:0; padding:0; border:none;
+    border-radius:0; box-shadow:none; width:100%; max-height:none; overflow:visible;
   }
-  .odontogram .fdiNote {
-    font-size: 11px;
+  .dialog.printDental .clinical {
+    display:flex; flex-direction:column; min-height:274mm;
+    font:9.5pt/1.2 Arial,sans-serif; color:#142e46;
+    print-color-adjust:exact; overflow-wrap:anywhere;
   }
-  .odontogram .fdiLabels {
-    min-height: 20px;
+  .printDental .rmLetterhead {
+    display:flex; align-items:center; gap:5mm; border-bottom:2pt solid #104678;
+    padding-bottom:1mm; font-size:11pt; color:#104678;
   }
-  .odontogram .fdiArch {
-    margin: 2px auto;
-    width: 90%;
+  .rmLetterhead img { width:30mm; height:20mm }
+  .rmLetterhead strong { display:block; font-size:16pt }
+  .printDental .dentalHeading { padding:2mm 0; break-after:avoid }
+  .printDental .clinical h3 { font:bold 11pt/1.2 Arial; margin:0 }
+  .printDental .dentalHeading p { margin:0; font-size:9.5pt }
+  .dialog.printDental .clinical > p {
+    display:grid; grid-template-columns:48mm 1fr; gap:2mm;
+    white-space:pre-wrap; font:9.5pt/1.2 Arial; margin:0; padding:1mm 0;
+    border-top:1px solid #bccbd5; break-inside:avoid;
   }
-  .odontogram .toothScroll {
-    overflow: visible;
+  .printDental .odontogram { margin-top:2mm; font:8pt/1.1 Arial }
+  .printDental .odontogram h3 { display:inline; margin-right:3mm }
+  .printDental .odontogram small { display:inline; font-size:8pt }
+  .printDental .jaw { margin:1mm 0; break-inside:avoid }
+  .printDental .jaw h4 { margin:0; padding:0.6mm; font-size:8.5pt }
+  .printDental .fdiLine { grid-template-columns:20mm 1fr 1fr 20mm; break-inside:avoid }
+  .printDental .fdiLine > * { padding:0 1mm; font-size:8pt }
+  .printDental .fdiLabels { min-height:3.7mm }
+  .printDental .fdiArch { margin:0.7mm auto }
+  .printDental .fdiTooth { width:7.6mm }
+  .printDental .fdiArch:after { border-width:3px; top:0 }
+  .printDental .fdiArch:nth-child(n+3):after { top:auto; bottom:0 }
+  .printDental .toothScroll { overflow:visible; break-inside:avoid }
+  .printDental .toothScroll > div { min-width:0 }
+  .printDental .fdiLegend { margin:1mm 0; font-size:8pt }
+  .printDental .fdiLegend i { width:3mm; height:3mm }
+  .printDental .rmSignatures {
+    display:flex; justify-content:space-between; margin-top:auto; padding:3mm 6mm 0;
+    text-align:center; break-inside:avoid;
   }
-  .odontogram .toothScroll > div {
-    min-width: 0;
-  }
-  body:has(.printDental) .dialog form > *:not(.clinical),
-  body:has(.printDental) .dialog > .row {
-    display: none;
-  }
-  body:has(.printDental) .clinical {
-    display: block;
-  }
-  body:has(.printDental) .clinical > *:not(.odontogram, .dentalHeading) {
-    display: none;
-  }
-  body:has(.printDental) .dialog {
-    padding: 0;
-    border: none;
-  }
+  .rmSignatures > div { width:75mm }
+  .printDental .rmSignatures strong { display:block; font:bold 10pt/1.2 Arial; margin-top:14mm; border-top:1px solid #567189; padding-top:1mm }
 }

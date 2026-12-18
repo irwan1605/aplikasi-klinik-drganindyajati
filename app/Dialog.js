@@ -417,6 +417,15 @@ export default function Dialog({ modal, db, open, send, error, busy }) {
                             </>
                           )}
                           <div className="clinical">
+                            {dental && (
+                              <div className="rmLetterhead">
+                                <img src="/Logo.png" alt="Logo klinik" />
+                                <div>
+                                  <strong>Klinik Gigi Drg. Anindyajati</strong>
+                                  Rekam Medis dan Odontogram
+                                </div>
+                              </div>
+                            )}
                             <div className="dentalHeading">
                               <h3>
                                 Rekam medis · {p.name} · RM-{p.id}
@@ -444,9 +453,9 @@ export default function Dialog({ modal, db, open, send, error, busy }) {
                                     : title}
                                 </b>
                                 <br />
-                                {(k === "rx"
+                                <span>{(k === "rx"
                                   ? prescriptionText(record)
-                                  : record[k]) || "—"}
+                                  : record[k]) || "—"}</span>
                               </p>
                             ))}
                             {dental && (
@@ -455,10 +464,16 @@ export default function Dialog({ modal, db, open, send, error, busy }) {
                                   chart={record.chart}
                                   notes={record.notes}
                                 />
+                                <div className="rmSignatures">
+                                  <div>Nama pasien<strong>{p.name}</strong></div>
+                                  <div>Tanda tangan dokter<strong>{v.doctor}</strong></div>
+                                </div>
                                 <button
                                   type="button"
                                   className="soft"
-                                  onClick={() => {
+                                  onClick={async (event) => {
+                                    const logo = event.currentTarget.closest(".clinical").querySelector(".rmLetterhead img");
+                                    await logo.decode().catch(() => {});
                                     printMode(true);
                                     requestAnimationFrame(() =>
                                       requestAnimationFrame(() => {

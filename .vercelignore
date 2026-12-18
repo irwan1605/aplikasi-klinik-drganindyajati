@@ -1,0 +1,17 @@
+.local
+.env*
+.next
+.git
+node_modules
+*.log
+*.pem
+*.key
+*.sql
+db
+*.test.mjs
+tests.mjs
+mysql-test-store.mjs
+setup-local.mjs
+migrate.mjs
+README.md
+

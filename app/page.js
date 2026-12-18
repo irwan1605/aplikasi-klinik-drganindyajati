@@ -90,6 +90,11 @@ export default function Page() {
 
         return;
       }
+      if (r.status === 503) {
+        set({ offline: true });
+        show(null);
+        return;
+      }
       if (!r.ok)
         throw Error(r.status >= 500 ? "Server bermasalah" : await r.text());
       const { recovery, signOut, ...next } = await r.json();
@@ -112,6 +117,26 @@ export default function Page() {
     request();
   }, []);
   if (snap === null) return <Auth reload={() => request()} />;
+  if (snap?.offline)
+    return (
+      <main className="login">
+        <section className="text-center">
+          <img
+            src="/Logo.png"
+            className="mx-auto mb-5"
+            width="185"
+            alt="Klinik Gigi Drg. Anindyajati"
+          />
+          <h2>Portal pasien sedang disiapkan</h2>
+          <p className="my-4">
+            Layanan masuk, pendaftaran dan janji temu online belum tersedia.
+          </p>
+          <button className="mx-auto" disabled={busy} onClick={() => request()}>
+            Periksa kembali
+          </button>
+        </section>
+      </main>
+    );
   if (!snap)
     return (
       <main className="login">

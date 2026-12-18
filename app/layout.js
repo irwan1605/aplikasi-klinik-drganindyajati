@@ -3,6 +3,7 @@ import "./shared/modules.css";
 import "./responsive.css";
 import { InstallProvider } from "./Install";
 import "./install.css";
+import "./odontogram.css";
 export const viewport = { themeColor: "#064892" };
 export const metadata = {
   other: { "apple-mobile-web-app-capable": "yes" },

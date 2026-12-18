@@ -114,6 +114,10 @@ export default function Page() {
         throw Error(r.status >= 500 ? "Server bermasalah" : await r.text());
       const { recovery, signOut, ...next } = await r.json();
       set(next);
+      if (page === 4 && ["archiveRecord", "editRecord"].includes(data?.type)) {
+        date(data.data.examDate);
+        search("");
+      }
       if (
         data?.type === "patient" &&
         !data.id &&
@@ -168,8 +172,10 @@ export default function Page() {
       data,
       rev: type === "visit" && data?.slotRev ? Number(data.slotRev) : snap.rev,
     });
+  const rowDate = (x) => (page === 4 ? (x.record?.examDate ?? x.date) : x.date);
   const sorted = [...visits].sort(
-    (a, b) => b.date.localeCompare(a.date) || a.time.localeCompare(b.time),
+    (a, b) =>
+      rowDate(b).localeCompare(rowDate(a)) || a.time.localeCompare(b.time),
   );
   const daily = sorted.filter(
       (x) => x.date === (home ? now : day) && x.status !== 4,
@@ -179,7 +185,7 @@ export default function Page() {
   const match = (x) => x.toLowerCase().includes(q.toLowerCase());
   let rows = sorted.filter(
     (v) =>
-      (!(home ? now : day) || v.date === (home ? now : day)) &&
+      (!(home ? now : day) || rowDate(v) === (home ? now : day)) &&
       match(
         person(v).name + " " + v.reason + " " + v.doctor + " RM-" + v.patient,
       ) &&
@@ -383,6 +389,12 @@ export default function Page() {
                   ))}
                 </select>
               )}
+              {page === 4 && (
+                <button onClick={() => open({ kind: "archiveStart", day })}>
+                  <Plus />
+                  Catat pemeriksaan lama
+                </button>
+              )}
               {page < 4 && (
                 <button onClick={page === 1 ? newPatient : newVisit}>
                   <Plus />
@@ -468,7 +480,7 @@ export default function Page() {
                         <tr key={v.id} onClick={() => detail(v)}>
                           <td data-label="Waktu">
                             {v.time}
-                            {!home && <small>{v.date}</small>}
+                            {!home && <small>{rowDate(v)}</small>}
                           </td>
                           <td data-label="Pasien">
                             <div className="flex items-center gap-2">

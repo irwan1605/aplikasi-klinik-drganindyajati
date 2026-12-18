@@ -338,8 +338,52 @@ test("hak pasien, superadmin, sesi dan pemulihan sekali pakai", async (t) => {
   assert.equal(after.patients[1].name, "Profil revisi");
   assert.equal(after.visits[1].reason, "Revisi");
   assert.equal(after.visits[0].record, undefined);
+  const beforeArchive = (await call("")).db;
+  const archive = {
+    ...soap,
+    patient: 1,
+    doctorId: beforeArchive.doctors[0].id,
+    time: "10:30",
+    reason: "Uji arsip",
+    examDate: "2023-04-12",
+    notes: { 11: "Gigi tetap", 51: "Gigi sulung" },
+    chart: { 11: "Sehat", 51: "Hilang" },
+  };
+  delete archive.fee;
+  for (const examDate of ["2023-02-29", tomorrow, "1800-01-01"])
+    await update("archiveRecord", null, { ...archive, examDate }, 400);
+  await update("archiveRecord", null, { ...archive, notes: { 99: "X" } }, 400);
+  const historical = (
+    await update("archiveRecord", null, archive)
+  ).db.visits.at(-1);
+  await update("archiveRecord", null, archive, 400);
+  await update("editRecord", historical.id, {
+    ...archive,
+    examDate: "2023-04-11",
+  });
+  const savedHistory = (await call("")).db;
+  const h = savedHistory.visits.at(-1);
+  assert.equal(h.record.examDate, "2023-04-11");
+  assert.equal(h.record.recordedAt, historical.record.recordedAt);
+  assert.deepEqual(h.record.chart, archive.chart);
+  assert.equal(h.fee, undefined);
+  assert.deepEqual(savedHistory.moves, beforeArchive.moves);
+  await update("editRecord", 1, { ...soap, examDate: "2023-04-12" });
+  const billed = (await call("")).db.visits[0];
+  assert.equal(billed.date, beforeArchive.visits[0].date);
+  assert.equal(billed.paidOn, beforeArchive.visits[0].paidOn);
+  assert.equal(billed.fee, 106000);
   await call("login", newUser);
   const portal = await call("");
+  assert.deepEqual(portal.db.visits.at(-1).record.notes, {
+    11: "Gigi tetap",
+    51: "Gigi sulung",
+  });
+  await call(
+    "change",
+    { type: "archiveRecord", data: archive, rev: portal.rev },
+    403,
+  );
   assert.equal(portal.db.visits[0].fee, 106000);
   assert.equal(portal.db.visits[0].record.procedures[0].price, 25000);
   assert(

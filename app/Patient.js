@@ -1,4 +1,6 @@
 import Notifications from "./Notifications";
+import Odontogram from "./Odontogram";
+import { poliOf } from "../lib/masters.mjs";
 import Install from "./Install";
 import { useState } from "react";
 import { LogOut, CalendarPlus } from "lucide-react";
@@ -13,7 +15,10 @@ export default function Patient({ snap, request, error, busy, modal, open }) {
   const visits = db.visits
     .filter((v) => !tab || (v.record && (tab !== 2 || v.fee !== undefined)))
     .sort(
-      (a, b) => b.date.localeCompare(a.date) || a.time.localeCompare(b.time),
+      (a, b) =>
+        (tab === 1 ? (b.record.examDate ?? b.date) : b.date).localeCompare(
+          tab === 1 ? (a.record.examDate ?? a.date) : a.date,
+        ) || b.time.localeCompare(a.time),
     );
   return (
     <div className="portal">
@@ -65,7 +70,8 @@ export default function Patient({ snap, request, error, busy, modal, open }) {
             <section className="mb-3" key={v.id}>
               <h2>{v.reason}</h2>
               <p>
-                {v.date} · {v.time} WIB · {v.doctor}
+                {tab === 1 ? (v.record.examDate ?? v.date) : v.date} · {v.time}{" "}
+                WIB · {v.doctor}
               </p>
               {tab === 0 ? (
                 <span className={"inline-block mt-2 badge c" + v.status}>
@@ -92,9 +98,9 @@ export default function Patient({ snap, request, error, busy, modal, open }) {
                       {x.name} · {x.qty} {x.unit}
                     </p>
                   ))}
-                  {Object.entries(v.record.chart)
-                    .map(([n, c]) => "Gigi " + n + " " + c)
-                    .join(", ")}
+                  {poliOf(v) === "Gigi" && (
+                    <Odontogram chart={v.record.chart} notes={v.record.notes} />
+                  )}
                 </div>
               ) : (
                 <>

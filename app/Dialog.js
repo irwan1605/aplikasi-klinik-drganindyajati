@@ -11,7 +11,8 @@ import {
   serviceCost,
   prescriptionText,
 } from "../lib/inventory/prescription.mjs";
-import { today, teeth, conditions, stages, money } from "../lib/clinic.mjs";
+import Odontogram from "./Odontogram";
+import { today, stages, money } from "../lib/clinic.mjs";
 const soap = {
   s: "S · Keluhan dan riwayat",
   o: "O · Hasil pemeriksaan",
@@ -22,7 +23,12 @@ const soap = {
 export default function Dialog({ modal, db, open, send, error, busy }) {
   const { kind, v, p = db.patients.find((x) => x.id === v?.patient) } = modal;
   const [chart, setChart] = useState(v?.record?.chart ?? {});
-  const [tooth, setTooth] = useState(11);
+  const [notes, setNotes] = useState(v?.record?.notes ?? {});
+  const dental =
+    v &&
+    poliOf(v) === "Gigi" &&
+    ["record", "editRecord", "detail"].includes(kind);
+  const [printDental, printMode] = useState(false);
   const record = v?.record;
   const [lines, setLines] = useState(
     (record?.drugs || []).map(({ drug, qty, instructions }) => ({
@@ -73,22 +79,32 @@ export default function Dialog({ modal, db, open, send, error, busy }) {
   );
   return (
     <div className="overlay">
-      <section className="dialog">
+      <section
+        role="dialog"
+        aria-modal="true"
+        className={
+          "dialog" +
+          (dental ? " dental" : "") +
+          (printDental ? " printDental" : "")
+        }
+      >
         <div className="row">
           <h2>
-            {kind === "editVisit"
-              ? "Edit kunjungan"
-              : kind === "editRecord"
-                ? "Edit rekam medis"
-                : kind === "editBill"
-                  ? "Kelola tagihan"
-                  : kind === "patient"
-                    ? p
-                      ? "Edit pasien"
-                      : "Pasien baru"
-                    : kind === "visit"
-                      ? "Buat janji temu"
-                      : p.name}
+            {kind === "archiveStart"
+              ? "Catat pemeriksaan lama"
+              : kind === "editVisit"
+                ? "Edit kunjungan"
+                : kind === "editRecord"
+                  ? "Edit rekam medis"
+                  : kind === "editBill"
+                    ? "Kelola tagihan"
+                    : kind === "patient"
+                      ? p
+                        ? "Edit pasien"
+                        : "Pasien baru"
+                      : kind === "visit"
+                        ? "Buat janji temu"
+                        : p.name}
           </h2>
           <button
             className="plain"
@@ -102,20 +118,78 @@ export default function Dialog({ modal, db, open, send, error, busy }) {
           onSubmit={(e) => {
             e.preventDefault();
             const fields = Object.fromEntries(new FormData(e.target));
-            send(kind, v?.id || p?.id, {
-              ...fields,
-              ...(["record", "editRecord"].includes(kind)
-                ? {
-                    procedures: procedures.map(({ id, qty }) => ({ id, qty })),
-                    drugs: lines,
-                    confirmCorrection: fields.confirmCorrection === "on",
-                  }
-                : {}),
-              chart,
-            });
+            if (kind === "archiveStart") {
+              const d = db.doctors.find((x) => x.id === fields.doctorId);
+              open({
+                kind: "record",
+                archive: fields,
+                v: {
+                  patient: Number(fields.patient),
+                  doctor: d.name,
+                  doctorId: d.id,
+                  poli: d.poli,
+                  date: fields.examDate,
+                  time: fields.time,
+                  reason: fields.reason,
+                  status: 2,
+                  archivedRecord: true,
+                },
+              });
+              return;
+            }
+            send(
+              modal.archive ? "archiveRecord" : kind,
+              modal.archive ? undefined : v?.id || p?.id,
+              {
+                ...modal.archive,
+                notes,
+                ...fields,
+                ...(["record", "editRecord"].includes(kind)
+                  ? {
+                      procedures: procedures.map(({ id, qty }) => ({
+                        id,
+                        qty,
+                      })),
+                      drugs: lines,
+                      confirmCorrection: fields.confirmCorrection === "on",
+                    }
+                  : {}),
+                chart,
+              },
+            );
           }}
         >
-          {kind === "patient" ? (
+          {kind === "archiveStart" ? (
+            <>
+              <p>
+                Masukkan kunjungan terdahulu tanpa membuat janji, mutasi stok
+                atau tagihan otomatis.
+              </p>
+              {input("patient", "Pasien", "", "", [
+                ["", "Pilih pasien"],
+                ...db.patients.map((x) => [x.id, x.name + " · RM-" + x.id]),
+              ])}
+              {input("doctorId", "Dokter dan poli", "", "", [
+                ["", "Pilih dokter"],
+                ...db.doctors.map((d) => [d.id, d.name + " · " + d.poli]),
+              ])}
+              <label>
+                Tanggal pemeriksaan
+                <input
+                  type="date"
+                  name="examDate"
+                  max={today()}
+                  defaultValue={
+                    modal.day && modal.day <= today() ? modal.day : today()
+                  }
+                  required
+                />
+              </label>
+              {input("time", "Jam pemeriksaan WIB", "time")}
+              {input("reason", "Layanan / keluhan")}
+              <button>Lanjut isi rekam medis</button>
+            </>
+          ) : kind === "patient" ? (
             <>
               {input("name", "Nama lengkap", "text", p?.name)}
               {input("birth", "Tanggal lahir", "date", p?.birth)}
@@ -186,14 +260,16 @@ export default function Dialog({ modal, db, open, send, error, busy }) {
                         type="button"
                         onClick={() => open({ kind: "detail", v: x })}
                       >
-                        {x.date} · {x.reason} · {stages[x.status]}
+                        {x.record?.examDate ?? x.date} · {x.reason} ·{" "}
+                        {stages[x.status]}
                       </button>
                     ))}
                 </>
               ) : (
                 <>
                   <p>
-                    {v.date} · {v.time} WIB · {v.doctor}
+                    {v.archivedRecord ? "Arsip" : "Kunjungan"} · {v.date} ·{" "}
+                    {v.time} WIB · {v.doctor}
                     <br />
                     {v.reason} · {stages[v.status]}
                   </p>
@@ -219,74 +295,50 @@ export default function Dialog({ modal, db, open, send, error, busy }) {
                     </>
                   ) : kind === "record" || kind === "editRecord" ? (
                     <>
+                      <label>
+                        Tanggal pemeriksaan
+                        <input
+                          type="date"
+                          required
+                          name="examDate"
+                          min={p.birth}
+                          max={today()}
+                          defaultValue={
+                            record?.examDate ??
+                            (v.date > today() ? today() : v.date)
+                          }
+                        />
+                      </label>
+                      <small>
+                        Tanggal pemeriksaan dapat dimundurkan. Waktu pencatatan
+                        tetap tersimpan otomatis.
+                      </small>
                       {Object.entries(soap).map(([k, title]) =>
                         input(k, title, "area", record?.[k]),
                       )}
-                      {poliOf(v) === "Gigi" && (
+                      {dental && (
+                        <Odontogram {...{ chart, notes, setNotes, setChart }} />
+                      )}
+                      {v.archivedRecord ? (
+                        <p>
+                          Catatan arsip tidak memotong stok atau membuat tagihan
+                          otomatis.
+                        </p>
+                      ) : (
                         <>
-                          <h3>Odontogram FDI · permanen dan sulung</h3>
-                          <div
-                            className="toothScroll"
-                            tabIndex={0}
-                            aria-label="Diagram gigi, geser untuk melihat seluruh gigi"
-                          >
-                            <div>
-                              {[
-                                teeth.slice(0, 16),
-                                teeth.slice(16, 32),
-                                teeth.slice(32, 42),
-                                teeth.slice(42),
-                              ].map((row) => (
-                                <div className="teeth" key={row[0]}>
-                                  {row.map((n) => (
-                                    <button
-                                      type="button"
-                                      title={chart[n]}
-                                      key={n}
-                                      className={
-                                        tooth === n
-                                          ? ""
-                                          : chart[n]
-                                            ? "marked"
-                                            : "soft"
-                                      }
-                                      onClick={() => setTooth(n)}
-                                    >
-                                      {n}
-                                    </button>
-                                  ))}
-                                </div>
-                              ))}
-                            </div>
-                          </div>
-                          <label>
-                            Gigi {tooth}
-                            <select
-                              value={chart[tooth] || conditions[0]}
-                              onChange={(e) =>
-                                setChart({ ...chart, [tooth]: e.target.value })
-                              }
-                            >
-                              {conditions.map((c) => (
-                                <option key={c}>{c}</option>
-                              ))}
-                            </select>
-                          </label>
-                          {Object.entries(chart)
-                            .map(([n, c]) => n + " " + c)
-                            .join(", ")}
+                          {" "}
+                          <Procedures
+                            db={db}
+                            v={v}
+                            items={procedures}
+                            set={setProcedures}
+                          />
+                          <Prescription
+                            procedures={procedures}
+                            {...{ db, v, lines, setLines, fee, setFee }}
+                          />
                         </>
                       )}
-                      <Procedures
-                        db={db}
-                        v={v}
-                        items={procedures}
-                        set={setProcedures}
-                      />
-                      <Prescription
-                        procedures={procedures}
-                        {...{ db, v, lines, setLines, fee, setFee }}
-                      />
                     </>
                   ) : kind === "pay" ? (
                     <>
@@ -365,6 +417,25 @@ export default function Dialog({ modal, db, open, send, error, busy }) {
                             </>
                           )}
                           <div className="clinical">
+                            <div className="dentalHeading">
+                              <h3>
+                                Rekam medis · {p.name} · RM-{p.id}
+                              </h3>
+                              <p>
+                                Pemeriksaan {record.examDate ?? v.date} ·{" "}
+                                {v.doctor}
+                              </p>
+                              {record.recordedAt && (
+                                <small>
+                                  Dicatat{" "}
+                                  {new Date(record.recordedAt).toLocaleString(
+                                    "id-ID",
+                                    { timeZone: "Asia/Jakarta" },
+                                  )}{" "}
+                                  WIB
+                                </small>
+                              )}
+                            </div>
                             {Object.entries(soap).map(([k, title]) => (
                               <p key={k}>
                                 <b>
@@ -378,9 +449,29 @@ export default function Dialog({ modal, db, open, send, error, busy }) {
                                   : record[k]) || "—"}
                               </p>
                             ))}
-                            {Object.entries(record.chart)
-                              .map(([n, c]) => n + " " + c)
-                              .join(", ")}
+                            {dental && (
+                              <>
+                                <Odontogram
+                                  chart={record.chart}
+                                  notes={record.notes}
+                                />
+                                <button
+                                  type="button"
+                                  className="soft"
+                                  onClick={() => {
+                                    printMode(true);
+                                    requestAnimationFrame(() =>
+                                      requestAnimationFrame(() => {
+                                        window.print();
+                                        printMode(false);
+                                      }),
+                                    );
+                                  }}
+                                >
+                                  Cetak odontogram
+                                </button>
+                              </>
+                            )}
                           </div>
                         </>
                       )}
@@ -411,7 +502,9 @@ export default function Dialog({ modal, db, open, send, error, busy }) {
               {busy
                 ? "Menyimpan…"
                 : kind === "record"
-                  ? "Simpan dan selesaikan pemeriksaan"
+                  ? modal.archive
+                    ? "Simpan arsip rekam medis"
+                    : "Simpan dan selesaikan pemeriksaan"
                   : kind === "pay"
                     ? "Konfirmasi lunas"
                     : "Simpan"}

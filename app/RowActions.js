@@ -80,7 +80,14 @@ export function VisitActions({ page, v, p, open }) {
       remove={{
         type,
         id: v.id,
-        label: label + " " + p.name + " · " + v.date + " " + v.time,
+        label:
+          label +
+          " " +
+          p.name +
+          " · " +
+          (page === 4 ? (v.record?.examDate ?? v.date) : v.date) +
+          " " +
+          v.time,
       }}
     />
   );

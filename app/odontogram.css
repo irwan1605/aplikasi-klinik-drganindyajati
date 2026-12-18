@@ -1,0 +1,202 @@
+.dialog.dental {
+  width: min(100%, 960px);
+}
+.odontogram {
+  min-width: 0;
+  white-space: normal;
+  overflow-wrap: anywhere;
+  color: #183755;
+}
+.odontogram h4 {
+  font-size: 13px;
+  font-weight: 700;
+  background: #e9f6f7;
+  padding: 6px 10px;
+  text-align: center;
+}
+.jaw {
+  border: 1px solid #aabecb;
+  margin: 12px 0;
+}
+.fdiLine {
+  display: grid;
+  grid-template-columns: 90px 1fr 1fr 90px;
+  border-top: 1px solid #aabecb;
+}
+.fdiLine > * {
+  min-width: 0;
+  padding: 3px;
+}
+.fdiLine > * + * {
+  border-left: 1px solid #aabecb;
+}
+.fdiLine > :nth-child(3) {
+  border-left: 2px solid #567189;
+}
+.fdiLabels,
+.fdiLegend,
+.fdiLegend span,
+.fdiArch {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 3px;
+}
+.fdiLabels {
+  background: #f4f8fb;
+  font-weight: 600;
+  min-height: 28px;
+}
+.fdiLabels button,
+.fdiTooth {
+  padding: 0;
+  color: #17364a;
+  background: transparent;
+  margin: 0;
+  border-radius: 4px;
+}
+.fdiLabels button {
+  min-width: 36px;
+  min-height: 36px;
+}
+.odontogram [aria-pressed="true"] {
+  background: #007b78;
+  color: white;
+}
+.odontogram button:hover {
+  outline: 2px solid #009d99;
+}
+.fdiNote {
+  font-size: 13px;
+  white-space: pre-wrap;
+  align-content: center;
+}
+.fdiNote input {
+  margin: 0;
+  font-size: 14px;
+  padding: 7px;
+  border: 1px solid transparent;
+}
+.fdiNote input:focus {
+  outline: 2px solid teal;
+}
+.fdiArch {
+  gap: 0;
+  position: relative;
+  margin: 6px 0;
+}
+.fdiTooth {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  text-align: center;
+  width: 6.2%;
+  gap: 0;
+  font-weight: 600;
+}
+.fdiTooth svg {
+  display: block;
+  stroke: #193448;
+  stroke-width: 1.25;
+  width: 100%;
+  height: auto;
+}
+.fdiArch:after {
+  content: "";
+  position: absolute;
+  left: 50%;
+  transform: translateX(-50%);
+  border: 5px solid transparent;
+  pointer-events: none;
+}
+.fdiArch:nth-child(-n + 2):after {
+  top: 6px;
+  border-top: 9px solid #17364a;
+}
+.fdiArch:nth-child(n + 3):after {
+  bottom: 6px;
+  border-bottom: 9px solid #17364a;
+}
+.fdiLegend {
+  gap: 10px;
+  flex-wrap: wrap;
+  font-size: 12px;
+  margin: 12px 0;
+}
+.fdiLegend i {
+  width: 13px;
+  height: 13px;
+  border: 1px solid #869cae;
+  border-radius: 3px;
+}
+.fdiEditor {
+  display: grid;
+  grid-template-columns: 1fr 2fr;
+  gap: 10px;
+  background: #eff8fa;
+  padding: 12px;
+  border-radius: 12px;
+}
+.fdiEditor label:last-child {
+  grid-column: 1/-1;
+}
+@media screen and (max-width: 640px) {
+  .fdiLine {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .fdiLine > :first-child {
+    grid-column: 1;
+    grid-row: 1;
+  }
+  .fdiLine > :last-child {
+    grid-column: 2;
+    grid-row: 1;
+  }
+  .fdiLine > :nth-child(2) {
+    border-left: 0;
+  }
+  .fdiLabels button {
+    min-height: 40px;
+    min-width: 42px;
+  }
+  .fdiNote input {
+    font-size: 16px;
+  }
+}
+@media print {
+  .odontogram {
+    print-color-adjust: exact;
+    break-inside: avoid;
+    font-size: 11px;
+  }
+  .odontogram .fdiNote {
+    font-size: 11px;
+  }
+  .odontogram .fdiLabels {
+    min-height: 20px;
+  }
+  .odontogram .fdiArch {
+    margin: 2px auto;
+    width: 90%;
+  }
+  .odontogram .toothScroll {
+    overflow: visible;
+  }
+  .odontogram .toothScroll > div {
+    min-width: 0;
+  }
+  body:has(.printDental) .dialog form > *:not(.clinical),
+  body:has(.printDental) .dialog > .row {
+    display: none;
+  }
+  body:has(.printDental) .clinical {
+    display: block;
+  }
+  body:has(.printDental) .clinical > *:not(.odontogram, .dentalHeading) {
+    display: none;
+  }
+  body:has(.printDental) .dialog {
+    padding: 0;
+    border: none;
+  }
+}

@@ -1,3 +1,4 @@
+import Install from "./Install";
 import { useEffect, useState } from "react";
 import {
   Eye,
@@ -367,6 +368,7 @@ export default function Auth({ reload }) {
                   {login ? "Daftar sekarang" : "Kembali ke login"}
                 </button>
               </div>
+              {login && <Install />}
             </>
           )}
         </div>

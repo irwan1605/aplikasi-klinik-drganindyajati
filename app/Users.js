@@ -58,7 +58,7 @@ export default function UserList({ snap, open }) {
             <tbody>
               {users.map((u) => (
                 <tr key={u.email} onClick={() => open({ kind: "user", u })}>
-                  <td>
+                  <td data-label="Nama">
                     {u.name}
                     <small>
                       {u.email === snap.email
@@ -68,8 +68,8 @@ export default function UserList({ snap, open }) {
                           : ""}
                     </small>
                   </td>
-                  <td>{u.email}</td>
-                  <td>
+                  <td data-label="Email">{u.email}</td>
+                  <td data-label="Peran">
                     <span
                       className={
                         "capitalize badge " + (u.patient ? "c3" : "c2")
@@ -78,7 +78,7 @@ export default function UserList({ snap, open }) {
                       {u.role}
                     </span>
                   </td>
-                  <td>
+                  <td data-label="Aksi">
                     <RowActions
                       open={open}
                       edit={{ kind: "user", u }}

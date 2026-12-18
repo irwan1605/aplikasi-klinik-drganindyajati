@@ -108,11 +108,11 @@ export default function DataGrid({
           {(print ? list : filtered).map((row, n) => (
             <tr key={n}>
               {row.map((v, i) => (
-                <td key={i}>
+                <td key={i} data-label={columns[i]}>
                   {(!print && render?.(v, i, row)) || format(v, i)}
                 </td>
               ))}
-              {actions && !print && <td>{actions(row)}</td>}
+              {actions && !print && <td data-label="Aksi">{actions(row)}</td>}
             </tr>
           ))}
         </tbody>
@@ -120,7 +120,9 @@ export default function DataGrid({
           <tfoot>
             <tr>
               {summary.map((v, i) => (
-                <td key={i}>{v == null ? "" : format(v, i)}</td>
+                <td key={i} data-label={i ? columns[i] : ""}>
+                  {v == null ? "" : format(v, i)}
+                </td>
               ))}
               {actions && !print && <td />}
             </tr>
@@ -175,6 +177,29 @@ export default function DataGrid({
           />
         </label>
         {filter}
+        <label className="compactSort">
+          Urutkan
+          <select
+            value={index < 0 ? "" : index + ":" + direction}
+            onChange={(e) => {
+              order(
+                e.target.value
+                  ? e.target.value.split(":").map(Number)
+                  : [-1, 1],
+              );
+              setPage(0);
+            }}
+          >
+            <option value="">Urutan awal</option>
+            {columns.flatMap((c, i) =>
+              [1, -1].map((d) => (
+                <option key={i + ":" + d} value={i + ":" + d}>
+                  {c} {d === 1 ? "↑" : "↓"}
+                </option>
+              )),
+            )}
+          </select>
+        </label>
         <small>{list.length} baris</small>
       </div>
       <div className="overflow-auto">{table()}</div>

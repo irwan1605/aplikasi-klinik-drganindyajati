@@ -1,0 +1,457 @@
+.compactSort,
+.menuShade {
+  display: none;
+}
+@media screen {
+  main,
+  article,
+  .overlay,
+  .auth,
+  form,
+  .rxBox {
+    min-width: 0;
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .moduleForm {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .overlay {
+    grid-template-rows: minmax(0, 1fr);
+  }
+  body:has(.overlay) {
+    overflow: hidden;
+  }
+  .dialog {
+    overscroll-behavior: contain;
+    max-height: 100%;
+    width: min(100%, 680px);
+  }
+  .dialog > .row:first-child {
+    position: sticky;
+    top: -22px;
+    z-index: 2;
+    background: white;
+    padding-block: 10px;
+    margin-top: -10px;
+  }
+  .dialog :is(label, input, select, textarea, fieldset),
+  .credentials fieldset,
+  .tools > *,
+  .reportFilters label {
+    min-width: 0;
+    max-width: 100%;
+  }
+  .item,
+  .current,
+  .hero,
+  .gridHeader,
+  .moduleHead,
+  .dialog,
+  .schedule > .row {
+    overflow-wrap: anywhere;
+  }
+  .item,
+  .item > div,
+  .stats section > div,
+  .dialog .row > *,
+  .gridHeader > div {
+    min-width: 0;
+  }
+  .avatar,
+  .tile,
+  .item svg,
+  .rowActions {
+    flex-shrink: 0;
+  }
+  .hero > .flex,
+  .schedule > .row,
+  .dialog .flex,
+  .gridHeader > .flex,
+  .rowActions {
+    flex-wrap: wrap;
+  }
+  .toothScroll {
+    overflow-x: auto;
+    overscroll-behavior-x: contain;
+  }
+  .toothScroll > div {
+    min-width: 592px;
+  }
+  .teeth button {
+    min-height: 40px;
+    font-size: 13px;
+  }
+  .tools .search {
+    flex: 1 1 210px;
+    max-width: 420px;
+  }
+  .search input {
+    width: 100%;
+  }
+  .schedule:not(.dataGrid) td:nth-child(2),
+  .schedule:not(.dataGrid) td:nth-child(3) {
+    white-space: normal;
+    overflow-wrap: anywhere;
+    min-width: 125px;
+    max-width: 340px;
+  }
+  .schedule .overflow-auto {
+    overscroll-behavior-x: contain;
+  }
+  .stats {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+  .authBox {
+    min-width: 0;
+  }
+  .credentials .control button {
+    min-width: 36px;
+    min-height: 44px;
+  }
+}
+@media screen and (max-width: 1100px) {
+  .authBox .credentials {
+    padding: 28px;
+  }
+  .reportFilters label {
+    flex: 1 1 155px;
+  }
+  .reportFilters label > * {
+    width: 100%;
+  }
+  .moduleCards.stats {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+@media screen and (max-width: 960px) {
+  .menuShade {
+    display: block;
+    position: fixed;
+    inset: 0;
+    background: #102c4670;
+    z-index: 3;
+    border-radius: 0;
+  }
+  aside.visible {
+    width: min(310px, 88vw);
+    box-shadow: 8px 0 32px #102c4626;
+    z-index: 4;
+    overscroll-behavior: contain;
+    padding-block: 14px max(16px, env(safe-area-inset-bottom));
+  }
+  body:has(.menuShade) {
+    overflow: hidden;
+  }
+  aside button,
+  .mobile,
+  .rowActions .plain,
+  .dialog .plain,
+  .pager .plain,
+  button[aria-label="Detail"] {
+    min-height: 42px;
+    min-width: 42px;
+  }
+  header.row {
+    position: sticky;
+    top: 0;
+    z-index: 2;
+    height: auto;
+    min-height: 64px;
+    padding-block: 9px;
+  }
+  header h2 {
+    font-size: clamp(17px, 3vw, 21px);
+    line-height: 1.25;
+  }
+  .tools select,
+  .tools input,
+  .moduleForm label input,
+  .moduleForm select,
+  .reportFilters label > *,
+  .credentials input,
+  .credentials select,
+  form :is(input, textarea, select) {
+    font-size: 16px;
+  }
+  .tools button,
+  .moduleTabs button,
+  .gridHeader button,
+  select {
+    min-height: 44px;
+  }
+  .stats section {
+    gap: 8px;
+  }
+  .hero {
+    background-size:
+      36% auto,
+      cover;
+  }
+  .portal .tools button {
+    flex: 1 1 auto;
+  }
+}
+@media screen and (max-width: 760px) {
+  .stats {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 10px;
+    align-items: stretch;
+  }
+  .tools .search {
+    flex-basis: 100%;
+    max-width: none;
+  }
+  .tools > :is(select, button, input) {
+    flex: 1 1 135px;
+  }
+  .tools input[type="date"] {
+    min-width: 0;
+  }
+  .moduleHead,
+  .gridHeader,
+  .schedule > .row {
+    gap: 12px;
+  }
+  .schedule > .row,
+  .gridHeader,
+  .pager {
+    padding: 15px;
+  }
+  .compactSort {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    width: 100%;
+    font-size: 13px;
+    color: #536479;
+  }
+  .compactSort select {
+    flex: 1;
+  }
+  .schedule table,
+  .schedule tbody,
+  .schedule tfoot,
+  .schedule tr {
+    display: block;
+    width: 100%;
+    white-space: normal;
+  }
+  .schedule thead {
+    position: absolute;
+    clip-path: inset(50%);
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    visibility: hidden;
+  }
+  .schedule tbody,
+  .schedule tfoot {
+    display: grid;
+    gap: 12px;
+    padding: 12px;
+    background: #f3f7fa;
+    border-top: var(--line);
+  }
+  .schedule tbody:empty {
+    display: none;
+  }
+  .schedule tr {
+    padding: 10px 14px;
+    border: 1px solid #dee8ef;
+    border-radius: 14px;
+    background: white;
+    min-width: 0;
+  }
+  .schedule tfoot tr {
+    background: #eaf7f6;
+  }
+  .schedule table tr td[data-label] {
+    display: grid;
+    grid-template-columns: minmax(0, 34%) minmax(0, 1fr);
+    align-items: center;
+    gap: 2px 10px;
+    border: 0;
+    max-width: none;
+    min-width: 0;
+    padding: 7px 0;
+    overflow-wrap: anywhere;
+    text-align: left;
+    font-size: 14px;
+  }
+  .schedule td[data-label]::before {
+    content: attr(data-label);
+    font-size: 12px;
+    color: #52697d;
+    font-weight: 600;
+    grid-row: 1;
+    grid-column: 1;
+  }
+  .schedule td[data-label] > * {
+    grid-column: 2;
+    min-width: 0;
+    justify-self: start;
+    max-width: 100%;
+  }
+  .schedule td[data-label] > .badge {
+    white-space: normal;
+  }
+  .schedule td[data-label] > .flex {
+    flex-wrap: wrap;
+  }
+  .schedule td[data-label="Aksi"] {
+    border-top: var(--line);
+    margin-top: 5px;
+    padding-bottom: 0;
+  }
+  .schedule td[data-label="Aksi"] > .flex {
+    gap: 6px;
+  }
+  .schedule tfoot tr td:empty {
+    display: none;
+  }
+  .pager {
+    justify-content: center;
+    gap: 6px;
+  }
+  .moduleTabs button {
+    flex: 1 1 auto;
+  }
+  .portal .tools {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 8px;
+  }
+  .portal .tools button {
+    padding: 10px 6px;
+  }
+}
+@media screen and (max-width: 640px) {
+  .moduleForm,
+  .rxBox .grid,
+  .credentials .grid-cols-2 {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .moduleForm .rxBox .grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .moduleForm .rxBox input {
+    padding-inline: 5px;
+  }
+  .overlay {
+    padding: 8px;
+    align-items: end;
+  }
+  .dialog {
+    padding: 16px 14px max(18px, env(safe-area-inset-bottom));
+    border-radius: 20px 20px 12px 12px;
+  }
+  .dialog > .row:first-child {
+    top: -16px;
+  }
+  .dialog .row {
+    flex-wrap: wrap;
+  }
+  .dialog .row h2 {
+    flex: 1;
+  }
+  .dialog .flex > button:not(.plain) {
+    flex: 1 1 auto;
+  }
+  .rxBox,
+  .rxBill {
+    padding: 12px;
+  }
+  .toothScroll:before {
+    content: "Geser ke samping untuk melihat semua gigi →";
+    display: block;
+    color: #52697d;
+    font-size: 12px;
+    margin-bottom: 8px;
+  }
+  .hero > .flex {
+    gap: 8px;
+  }
+  .hero > .flex button {
+    flex: 1 1 auto;
+  }
+  .hero p {
+    max-width: 80%;
+  }
+  .portal .hero p {
+    max-width: 100%;
+  }
+  .portal header > img {
+    width: 85px;
+  }
+  .auth {
+    padding: 12px;
+  }
+  .authBox .credentials {
+    padding: 22px 18px;
+  }
+  .clinicLogo {
+    width: 130px;
+    margin-bottom: 18px;
+  }
+  .credentials form {
+    gap: 13px;
+    margin-top: 20px;
+  }
+  .authBox {
+    border-radius: 20px;
+  }
+  .reportFilters {
+    gap: 8px;
+  }
+  .reportFilters label {
+    flex-basis: calc(50% - 6px);
+  }
+  .reportFilters button {
+    flex: 1 1 auto;
+  }
+  .moduleHead button {
+    flex: 1 1 auto;
+  }
+  article {
+    padding-inline: 12px;
+  }
+  article > section:not(.schedule) {
+    padding: 14px;
+  }
+}
+@media screen and (max-width: 390px) {
+  .stats .tile {
+    display: none;
+  }
+  .hero {
+    padding: 15px;
+  }
+  .hero button {
+    padding-inline: 8px;
+  }
+  .reportFilters label {
+    flex-basis: 100%;
+  }
+  .schedule table tr td[data-label="Aksi"] {
+    display: flex;
+    justify-content: space-between;
+    flex-wrap: wrap;
+  }
+  .schedule td[data-label="Aksi"] > .flex {
+    flex-wrap: wrap;
+  }
+  .credentials .grid {
+    grid-template-columns: 1fr;
+  }
+}
+@media screen and (max-height: 540px) {
+  .overlay {
+    padding: 5px;
+  }
+  .dialog > .row:first-child {
+    position: static;
+  }
+  .auth {
+    padding-block: 10px;
+  }
+}

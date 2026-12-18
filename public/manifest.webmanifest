@@ -1,0 +1,32 @@
+{
+  "id": "/",
+  "name": "Klinik Gigi Drg. Anindyajati",
+  "short_name": "Klinik Gigi",
+  "description": "Portal pasien dan layanan Klinik Gigi Drg. Anindyajati",
+  "lang": "id",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "theme_color": "#064892",
+  "background_color": "#ffffff",
+  "icons": [
+    {
+      "src": "/icons/clinic-192.png",
+      "type": "image/png",
+      "sizes": "192x192",
+      "purpose": "any"
+    },
+    {
+      "src": "/icons/clinic-512.png",
+      "type": "image/png",
+      "sizes": "512x512",
+      "purpose": "any"
+    },
+    {
+      "src": "/icons/maskable-512.png",
+      "type": "image/png",
+      "sizes": "512x512",
+      "purpose": "maskable"
+    }
+  ]
+}

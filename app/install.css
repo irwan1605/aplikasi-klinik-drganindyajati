@@ -1,0 +1,83 @@
+.installClinic {
+  color: #07569a;
+  background: #edf6ff;
+  font-size: 14px;
+  min-height: 44px;
+}
+.credentials .installClinic {
+  width: 100%;
+  margin-top: 18px;
+}
+.portal .installClinic {
+  margin-left: auto;
+}
+.installHelp {
+  margin: auto;
+  width: min(430px, 94vw);
+  max-height: 90dvh;
+  overflow: auto;
+  padding: 22px;
+  border: none;
+  border-radius: 20px;
+  background: white;
+  color: #123055;
+  box-shadow: 0 20px 60px #102c4633;
+}
+.installHelp::backdrop {
+  background: #0e294975;
+}
+.installHelp .plain {
+  width: 44px;
+  height: 44px;
+}
+.installHelp h3 {
+  color: #07569a;
+}
+body:has(.installHelp[open]) {
+  overflow: hidden;
+}
+@media (max-width: 480px) {
+  .portal .installClinic {
+    padding: 8px;
+    font-size: 12px;
+    gap: 4px;
+  }
+  .portal header {
+    flex-wrap: wrap;
+  }
+}
+@media (display-mode: standalone), print {
+  .installClinic {
+    display: none;
+  }
+}
+.clinicBell {
+  color: #07569a;
+  background: #edf6ff;
+  border-radius: 50%;
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  flex: none;
+}
+.clinicBell svg {
+  width: 21px;
+  height: 21px;
+}
+@media (max-width: 420px) {
+  .portal header.row {
+    gap: 5px;
+  }
+  .portal header > img {
+    width: 68px;
+  }
+  .portal header .installClinic {
+    font-size: 11px;
+    padding: 6px;
+    gap: 2px;
+  }
+  .portal header .plain {
+    font-size: 12px;
+    gap: 4px;
+  }
+}

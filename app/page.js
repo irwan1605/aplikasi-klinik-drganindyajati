@@ -1,4 +1,7 @@
 "use client";
+import Notifications, { stopPush } from "./Notifications";
+import Install from "./Install";
+import PublicClinic from "./PublicClinic";
 import Auth from "./Auth";
 import { drugCost } from "../lib/inventory/prescription.mjs";
 import UserList, { UserForm, UserSaved } from "./Users";
@@ -78,6 +81,18 @@ export default function Page() {
     lock(true);
     warn("");
     try {
+      if (!path) {
+        const status = await fetch("/api/status", {
+          headers: { "X-Clinic": "1" },
+          cache: "no-store",
+        });
+        if (!status.ok || !(await status.json()).ready) {
+          set({ offline: true });
+          show(null);
+          return;
+        }
+      }
+      if (path === "logout") await stopPush().catch(() => {});
       let r = await fetch("/api/" + path, {
         headers: { "X-Clinic": "1", "Content-Type": "application/json" },
         method: data ? "POST" : "GET",
@@ -114,29 +129,19 @@ export default function Page() {
     }
   }
   useEffect(() => {
+    if (!menu) return;
+    const close = (e) => {
+      if (e.key === "Escape") toggle(false);
+    };
+    window.addEventListener("keydown", close);
+    return () => window.removeEventListener("keydown", close);
+  }, [menu]);
+  useEffect(() => {
     request();
   }, []);
   if (snap === null) return <Auth reload={() => request()} />;
   if (snap?.offline)
-    return (
-      <main className="login">
-        <section className="text-center">
-          <img
-            src="/Logo.png"
-            className="mx-auto mb-5"
-            width="185"
-            alt="Klinik Gigi Drg. Anindyajati"
-          />
-          <h2>Portal pasien sedang disiapkan</h2>
-          <p className="my-4">
-            Layanan masuk, pendaftaran dan janji temu online belum tersedia.
-          </p>
-          <button className="mx-auto" disabled={busy} onClick={() => request()}>
-            Periksa kembali
-          </button>
-        </section>
-      </main>
-    );
+    return <PublicClinic check={() => request()} busy={busy} error={error} />;
   if (!snap)
     return (
       <main className="login">
@@ -227,10 +232,21 @@ export default function Page() {
   );
   return (
     <>
-      <aside className={menu ? "visible" : ""}>
+      {menu && (
+        <button
+          className="menuShade"
+          aria-label="Tutup navigasi"
+          onClick={() => toggle(false)}
+        />
+      )}
+      <aside id="clinicMenu" className={menu ? "visible" : ""}>
         <div className="brand">
           <img width="122" src="/Logo.png" alt="Klinik Gigi Drg. Anindyajati" />
-          <button className="mobile" onClick={() => toggle(false)}>
+          <button
+            className="mobile"
+            aria-label="Tutup menu"
+            onClick={() => toggle(false)}
+          >
             <X />
           </button>
         </div>
@@ -267,6 +283,7 @@ export default function Page() {
           </div>
         ))}
 
+        <Install />
         <footer>
           <div className="avatar c0">SA</div>
           <div>
@@ -289,12 +306,19 @@ export default function Page() {
       <main>
         <header className="row">
           <div className="flex items-center gap-3">
-            <button className="mobile" onClick={() => toggle(true)}>
+            <button
+              className="mobile"
+              aria-label="Buka menu"
+              aria-controls="clinicMenu"
+              aria-expanded={menu}
+              onClick={() => toggle(true)}
+            >
               <Menu />
             </button>
             <h2>{titles[page]}</h2>
           </div>
           <div className="flex items-center gap-4">
+            <Notifications snap={snap} />
             <span className="date">
               <CalendarDays />
               {dateLabel(now)}
@@ -442,17 +466,17 @@ export default function Page() {
                     <tbody>
                       {rows.map((v) => (
                         <tr key={v.id} onClick={() => detail(v)}>
-                          <td>
+                          <td data-label="Waktu">
                             {v.time}
                             {!home && <small>{v.date}</small>}
                           </td>
-                          <td>
+                          <td data-label="Pasien">
                             <div className="flex items-center gap-2">
                               {avatar(person(v))}
                               {person(v).name}
                             </div>
                           </td>
-                          <td>
+                          <td data-label={page === 5 ? "Tagihan" : "Layanan"}>
                             {page === 5 ? money(v.fee) : v.reason}
                             {page === 5 && !!v.record?.drugs?.length && (
                               <small>
@@ -461,7 +485,7 @@ export default function Page() {
                             )}
                             <small>{v.doctor}</small>
                           </td>
-                          <td>
+                          <td data-label="Status">
                             <span
                               className={
                                 "badge c" +
@@ -475,7 +499,7 @@ export default function Page() {
                                 : stages[v.status]}
                             </span>
                           </td>
-                          <td>
+                          <td data-label="Aksi">
                             <div className="flex items-center">
                               <VisitActions
                                 {...{ page, v, p: person(v), open }}

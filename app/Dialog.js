@@ -225,32 +225,40 @@ export default function Dialog({ modal, db, open, send, error, busy }) {
                       {poliOf(v) === "Gigi" && (
                         <>
                           <h3>Odontogram FDI · permanen dan sulung</h3>
-                          {[
-                            teeth.slice(0, 16),
-                            teeth.slice(16, 32),
-                            teeth.slice(32, 42),
-                            teeth.slice(42),
-                          ].map((row) => (
-                            <div className="teeth" key={row[0]}>
-                              {row.map((n) => (
-                                <button
-                                  type="button"
-                                  title={chart[n]}
-                                  key={n}
-                                  className={
-                                    tooth === n
-                                      ? ""
-                                      : chart[n]
-                                        ? "marked"
-                                        : "soft"
-                                  }
-                                  onClick={() => setTooth(n)}
-                                >
-                                  {n}
-                                </button>
+                          <div
+                            className="toothScroll"
+                            tabIndex={0}
+                            aria-label="Diagram gigi, geser untuk melihat seluruh gigi"
+                          >
+                            <div>
+                              {[
+                                teeth.slice(0, 16),
+                                teeth.slice(16, 32),
+                                teeth.slice(32, 42),
+                                teeth.slice(42),
+                              ].map((row) => (
+                                <div className="teeth" key={row[0]}>
+                                  {row.map((n) => (
+                                    <button
+                                      type="button"
+                                      title={chart[n]}
+                                      key={n}
+                                      className={
+                                        tooth === n
+                                          ? ""
+                                          : chart[n]
+                                            ? "marked"
+                                            : "soft"
+                                      }
+                                      onClick={() => setTooth(n)}
+                                    >
+                                      {n}
+                                    </button>
+                                  ))}
+                                </div>
                               ))}
                             </div>
-                          ))}
+                          </div>
                           <label>
                             Gigi {tooth}
                             <select

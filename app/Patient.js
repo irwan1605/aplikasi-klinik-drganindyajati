@@ -1,3 +1,5 @@
+import Notifications from "./Notifications";
+import Install from "./Install";
 import { useState } from "react";
 import { LogOut, CalendarPlus } from "lucide-react";
 import { stages, money, today } from "../lib/clinic.mjs";
@@ -17,6 +19,8 @@ export default function Patient({ snap, request, error, busy, modal, open }) {
     <div className="portal">
       <header className="row">
         <img width="105" src="/Logo.png" alt="Klinik Gigi Drg. Anindyajati" />
+        <Install />
+        <Notifications snap={snap} />
         <button className="plain" onClick={() => request("logout", {})}>
           <LogOut />
           Keluar

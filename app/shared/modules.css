@@ -1,0 +1,254 @@
+.gridHeader,
+.moduleHead,
+.pager,
+.moduleTabs {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+.gridHeader,
+.moduleHead {
+  justify-content: space-between;
+}
+.gridHeader {
+  padding: 20px;
+}
+.moduleTabs {
+  margin: 0 0 20px;
+}
+.moduleTabs button,
+.gridHeader button,
+.dataGrid select {
+  padding: 8px 13px;
+  font-size: 13px;
+}
+.dataGrid .sorter {
+  background: none;
+  color: inherit;
+  padding: 0;
+  font-weight: 600;
+  font-size: 12px;
+  gap: 5px;
+}
+.dataGrid .sorter svg {
+  width: 13px;
+  opacity: 0.6;
+}
+.dataGrid td {
+  max-width: 300px;
+  white-space: normal;
+  min-width: 75px;
+  overflow-wrap: anywhere;
+}
+.dataGrid tbody tr {
+  cursor: default;
+}
+.dataGrid tfoot {
+  font-weight: 700;
+  background: #eaf7f6;
+  color: #145756;
+}
+.pager {
+  padding: 14px 20px;
+  border-top: var(--line);
+  justify-content: end;
+}
+.pager select {
+  margin-right: auto;
+}
+.moduleHead p,
+.gridHeader small {
+  color: #617488;
+  margin-top: 4px;
+}
+.moduleCards strong {
+  font-size: clamp(16px, 1.6vw, 24px);
+  overflow-wrap: anywhere;
+}
+.moduleCards section {
+  min-height: 95px;
+}
+.moduleCards section div {
+  min-width: 0;
+}
+.moduleForm {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 14px;
+}
+.moduleForm .wide {
+  grid-column: 1/-1;
+}
+.moduleForm label,
+.reportFilters label {
+  font-weight: 600;
+  font-size: 13px;
+  color: #35516c;
+}
+.moduleForm label input,
+.moduleForm select,
+.reportFilters input,
+.reportFilters select {
+  font-size: 14px;
+  font-weight: 400;
+}
+.reportFilters {
+  display: flex;
+  align-items: end;
+  gap: 12px;
+  flex-wrap: wrap;
+  margin: 16px 0 20px;
+}
+.reportFilters label > * {
+  display: block;
+  margin-top: 5px;
+  max-width: 100%;
+}
+.modulePanel .notice {
+  padding: 12px 15px;
+  border-radius: 10px;
+  background: #eef7ff;
+  color: #215b8e;
+}
+.dataGrid .tools {
+  margin-bottom: 16px;
+}
+.dataGrid .tools > * {
+  max-width: 100%;
+}
+.dataGrid .tools input {
+  width: 100%;
+}
+.dataGrid .badge {
+  white-space: nowrap;
+}
+.modulePanel .rowActions button {
+  white-space: nowrap;
+}
+.printGrid {
+  display: none;
+}
+@media (max-width: 640px) {
+  .moduleForm {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .moduleCards .tile {
+    display: none;
+  }
+  .moduleCards section {
+    min-height: 75px;
+  }
+  .reportFilters label {
+    max-width: 100%;
+  }
+  .reportFilters {
+    align-items: stretch;
+  }
+  .moduleTabs {
+    gap: 5px;
+  }
+  .moduleTabs button {
+    padding: 8px;
+  }
+  .modulePanel .tools {
+    padding-inline: 14px;
+  }
+}
+@media print {
+  body:has(.printGrid) {
+    background: white;
+  }
+  body:has(.printGrid) main {
+    display: block;
+    margin: 0;
+  }
+  body:has(.printGrid) main header,
+  .modulePanel > *:not(.dataGrid),
+  .dataGrid > *:not(.printGrid),
+  body:has(.printGrid) .overlay {
+    display: none !important;
+  }
+  .printGrid {
+    display: block;
+  }
+  .printGrid table {
+    white-space: normal;
+    table-layout: fixed;
+    width: 100%;
+    margin-top: 15px;
+  }
+  .printGrid td,
+  .printGrid th,
+  .printGrid td:first-child,
+  .printGrid th:first-child {
+    padding: 5px 2px;
+    overflow-wrap: anywhere;
+    min-width: 0;
+    font-size: 9px;
+  }
+  .printGrid tr {
+    break-inside: avoid;
+  }
+  .dataGrid {
+    border: none;
+    box-shadow: none;
+    overflow: visible;
+  }
+}
+
+.rxBox,
+.rxBill {
+  padding: 16px;
+  display: grid;
+  gap: 12px;
+  background: #f3f9fc;
+  border: 1px solid #d9e9ef;
+  border-radius: 13px;
+}
+.rxBox h3 {
+  margin: 0;
+  color: #155377;
+}
+.rxBox p {
+  font-size: 13px;
+}
+.rxLine {
+  display: grid;
+  gap: 8px;
+  padding: 12px;
+  border-radius: 10px;
+  background: white;
+  border: 1px solid #dfe8ec;
+}
+.rxLine label,
+.rxBox label {
+  min-width: 0;
+  font-size: 13px;
+}
+.rxBox select {
+  width: 100%;
+  text-overflow: ellipsis;
+}
+.rxBill {
+  background: #effaf7;
+  color: #15594e;
+  margin-block: 4px;
+}
+.rxBill .row > :last-child {
+  white-space: nowrap;
+}
+.rxTotal {
+  padding-top: 10px;
+  border-top: 1px solid #c0e4d9;
+  font-size: 16px;
+}
+.rxCheck {
+  display: flex;
+  align-items: start;
+  gap: 8px;
+}
+form .rxCheck input {
+  width: 18px;
+  flex-shrink: 0;
+}

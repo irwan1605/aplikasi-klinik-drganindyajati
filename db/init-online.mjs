@@ -22,6 +22,7 @@ try {
     "schema.sql",
     "db/inventory.sql",
     "db/masters.sql",
+    "db/service-fees.sql",
     "db/odontogram-history.sql",
   ]) {
     for (const sql of fs.readFileSync(file, "utf8").split(";")) {

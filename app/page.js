@@ -7,6 +7,7 @@ import { drugCost } from "../lib/inventory/prescription.mjs";
 import UserList, { UserForm, UserSaved } from "./Users";
 import { RowActions, VisitActions, ConfirmDelete } from "./RowActions";
 import Masters from "./masters/Masters";
+import ServiceFees from "./masters/ServiceFees";
 import { UsersRound, Pill, ClipboardList } from "lucide-react";
 import Inventory from "./inventory/Inventory";
 import Reports from "./reports/Reports";
@@ -33,6 +34,7 @@ import {
   LogOut,
   CalendarPlus,
   Stethoscope,
+  ReceiptText,
 } from "lucide-react";
 import { today, money, stages } from "../lib/clinic.mjs";
 import Dialog from "./Dialog";
@@ -48,6 +50,7 @@ let titles = [
   "Stok Obat",
   "Data Dokter",
   "Tindakan & Tarif",
+  "Master Biaya Layanan",
 ];
 const dateLabel = (d) =>
   new Date(d + "T12:00:00").toLocaleDateString("id-ID", {
@@ -268,6 +271,7 @@ export default function Page() {
           Pill,
           Stethoscope,
           ClipboardList,
+          ReceiptText,
         ].map((Icon, i) => (
           <div key={i}>
             {(i === 0 || i === 4) && <h4>{i ? "LAYANAN" : "MENU UTAMA"}</h4>}
@@ -404,7 +408,9 @@ export default function Page() {
             </div>
           )}
 
-          {page >= 9 ? (
+          {page === 11 ? (
+            <ServiceFees {...{ db, modal, open, send, error, busy }} />
+          ) : page >= 9 ? (
             <Masters
               key={page}
               doctor={page === 9}

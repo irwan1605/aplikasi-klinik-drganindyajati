@@ -121,6 +121,7 @@ export default function Dialog({ modal, db, open, send, error, busy }) {
   const [fee, setFee] = useState(
     String(serviceCost(v) - procedureCost(record?.procedures)),
   );
+  const [service, setService] = useState(record?.service);
   function input(k, label, type = "text", value = "", options) {
     return (
       <label key={k}>
@@ -356,8 +357,15 @@ export default function Dialog({ modal, db, open, send, error, busy }) {
                   </p>
                   {kind === "editBill" ? (
                     <>
-                      <ServiceInput {...{ fee, setFee }} />
-                      <BillLines visit={v} service={Number(fee)} total />
+                      <ServiceInput
+                        {...{ db, v, fee, setFee, service, setService }}
+                      />
+                      <BillLines
+                        visit={v}
+                        service={Number(fee)}
+                        selectedService={service ?? null}
+                        total
+                      />
                       <label>
                         Status pembayaran
                         <select name="method" defaultValue={v.paid || ""}>
@@ -463,7 +471,16 @@ export default function Dialog({ modal, db, open, send, error, busy }) {
                           />
                           <Prescription
                             procedures={procedures}
-                            {...{ db, v, lines, setLines, fee, setFee }}
+                            {...{
+                              db,
+                              v,
+                              lines,
+                              setLines,
+                              fee,
+                              setFee,
+                              service,
+                              setService,
+                            }}
                           />
                         </>
                       )}

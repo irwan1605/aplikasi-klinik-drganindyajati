@@ -1,4 +1,4 @@
-import { procedureCost } from "../../lib/masters.mjs";
+import { procedureCost, poliOf } from "../../lib/masters.mjs";
 import { Pill, Trash2 } from "lucide-react";
 import { balances } from "../../lib/inventory/stock.mjs";
 import {
@@ -9,6 +9,7 @@ import {
 import { money, today } from "../../lib/clinic.mjs";
 export function BillLines({
   visit,
+  selectedService = visit.record?.service,
   procedures = visit.record?.procedures || [],
   service = serviceCost(visit) - procedureCost(procedures),
   lines = visit.record?.drugs || [],
@@ -18,7 +19,11 @@ export function BillLines({
   return (
     <div className="rxBill">
       <div className="row">
-        <span>{procedures.length ? "Biaya tambahan" : "Biaya layanan"}</span>
+        <span>
+          {selectedService
+            ? "Biaya layanan · " + selectedService.name
+            : "Biaya layanan"}
+        </span>
         <b>{money(service)}</b>
       </div>
       {procedures.map((x) => (
@@ -64,20 +69,54 @@ export function BillLines({
     </div>
   );
 }
-export function ServiceInput({ fee, setFee }) {
+export function ServiceInput({ db, v, fee, setFee, service, setService }) {
+  const old = v.record?.service;
+  const available = (db.services ?? []).filter(
+    (s) => s.active && s.poli === poliOf(v) && s.id !== old?.id,
+  );
+  const options = old ? [old, ...available] : available;
   return (
-    <label>
-      Biaya tambahan di luar tindakan dan obat (Rp)
-      <input
-        name="fee"
-        type="number"
-        min="0"
-        step="1"
-        required
-        value={fee}
-        onChange={(e) => setFee(e.target.value)}
-      />
-    </label>
+    <>
+      <label>
+        Biaya layanan · Poli {poliOf(v)}
+        <select
+          name="serviceId"
+          value={service?.id ?? ""}
+          onChange={(e) => {
+            const next = options.find((s) => s.id === e.target.value);
+            setService(next);
+            setFee(String(next?.price ?? 0));
+          }}
+        >
+          <option value="">Tanpa layanan / nominal manual</option>
+          {options.map((s) => (
+            <option key={s.id} value={s.id}>
+              {s.code} · {s.name} — {money(s.price)}
+              {s === old ? " (tarif tersimpan)" : ""}
+            </option>
+          ))}
+        </select>
+        {!options.length && (
+          <small>
+            Belum ada tarif aktif untuk poli ini. Tambahkan di Master Biaya
+            Layanan.
+          </small>
+        )}
+      </label>
+      <label>
+        Tarif layanan di luar tindakan dan obat (Rp)
+        <input
+          name="fee"
+          type="number"
+          min="0"
+          step="1"
+          required
+          readOnly={!!service}
+          value={fee}
+          onChange={(e) => setFee(e.target.value)}
+        />
+      </label>
+    </>
   );
 }
 export default function Prescription({
@@ -87,6 +126,8 @@ export default function Prescription({
   setLines,
   fee,
   setFee,
+  service,
+  setService,
   procedures,
 }) {
   const items = balances(db).items;
@@ -218,12 +259,15 @@ export default function Prescription({
           </label>
         )}
       </div>
-      {!v.paid && <ServiceInput {...{ fee, setFee }} />}
+      {!v.paid && (
+        <ServiceInput {...{ db, v, fee, setFee, service, setService }} />
+      )}
       {plan && (
         <BillLines
           procedures={procedures}
           visit={v}
           service={Number(fee)}
+          selectedService={service ?? null}
           lines={plan.lines}
           total
         />

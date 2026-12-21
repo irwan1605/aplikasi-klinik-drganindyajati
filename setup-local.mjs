@@ -60,6 +60,7 @@ try {
     "schema.sql",
     "db/inventory.sql",
     "db/masters.sql",
+    "db/service-fees.sql",
     "db/odontogram-history.sql",
   ].flatMap((file) => fs.readFileSync(file, "utf8").split(";")))
     if (sql.trim()) await c.query(sql);
@@ -76,6 +77,7 @@ try {
     "patients",
     "visits",
     "odontogram_history",
+    "clinic_services",
   ])
     await c.query(
       "GRANT DELETE ON klinik." + table + " TO 'klinik'@'localhost'",

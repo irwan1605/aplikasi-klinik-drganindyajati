@@ -71,6 +71,9 @@ test("hak pasien, superadmin, sesi dan pemulihan sekali pakai", async (t) => {
   await call("login", user);
 
   const patientView = await call("");
+  assert.equal(patientView.db.services, undefined);
+  for (const type of ["serviceSave", "serviceDelete"])
+    await call("change", { type, rev: patientView.rev, data: {} }, 403);
   await call("odontogram/1", undefined, 403);
   await call("odontogram/1", {}, 403);
   const { role, db, rev } = patientView;
@@ -364,6 +367,48 @@ test("hak pasien, superadmin, sesi dan pemulihan sekali pakai", async (t) => {
   await update("procedureSave", item.id, { ...treatment, price: "40000" });
   await update("editRecord", 1, { ...soap, procedures });
   assert.equal((await call("")).db.visits[0].fee, 106000);
+  const tariff = {
+    code: "LG1",
+    name: "Konsultasi",
+    category: "Dokter",
+    poli: "Gigi",
+    price: "65000",
+    active: true,
+  };
+  const serviceId = (await update("serviceSave", null, tariff)).db.services[0]
+    .id;
+  await update("serviceSave", null, tariff, 400);
+  const general = (
+    await update("serviceSave", null, { ...tariff, code: "LU1", poli: "Umum" })
+  ).db.services.at(-1);
+  await update("editRecord", 1, { ...soap, serviceId: general.id }, 400);
+  await update("serviceSave", serviceId, { ...tariff, active: false });
+  await update("editRecord", 1, { ...soap, serviceId }, 400);
+  await update("serviceSave", serviceId, tariff);
+  const priced = await update("editRecord", 1, {
+    ...soap,
+    procedures,
+    serviceId,
+    fee: "1",
+  });
+  assert.equal(priced.db.visits[0].fee, 121000);
+  assert.equal(priced.db.visits[0].record.service.name, tariff.name);
+  await update("serviceSave", serviceId, { ...tariff, price: "90000" });
+  await update("serviceDelete", serviceId, {});
+  const retained = await update("editRecord", 1, {
+    ...soap,
+    procedures,
+    serviceId,
+  });
+  assert.equal(retained.db.visits[0].fee, 121000);
+  assert.equal(retained.db.services.length, 1);
+  const manual = await update("editBill", 1, {
+    fee: "50000",
+    method: "",
+    serviceId: "",
+  });
+  assert.equal(manual.db.visits[0].fee, 106000);
+  assert.equal(manual.db.visits[0].record.service, undefined);
   await update("editBill", 1, { fee: "50000", method: "" });
   await update("pay", 1, { method: "QRIS" });
   await update("editRecord", 1, { ...soap, procedures: [] }, 400);

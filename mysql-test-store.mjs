@@ -24,6 +24,7 @@ export async function temporaryStore(t, snapshot) {
     "sessions",
     "clinic_doctors",
     "clinic_procedures",
+    "clinic_services",
     "medicines",
     "medicine_batches",
     "stock_moves",
@@ -32,7 +33,7 @@ export async function temporaryStore(t, snapshot) {
   }
   const isolated = (sql) =>
     sql.replace(
-      /\b(clinic_version|accounts|patients|visits|clinic_events|sessions|clinic_doctors|clinic_procedures|medicines|medicine_batches|stock_moves)\b/g,
+      /\b(clinic_version|accounts|patients|visits|clinic_events|sessions|clinic_doctors|clinic_procedures|clinic_services|medicines|medicine_batches|stock_moves)\b/g,
       "test_$1",
     );
   const adapter = {

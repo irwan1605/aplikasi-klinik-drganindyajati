@@ -1,3 +1,4 @@
+import { dentalMarks, facePoints } from "../lib/odontogram.mjs";
 import { useState } from "react";
 import { teeth, conditions } from "../lib/clinic.mjs";
 
@@ -7,28 +8,114 @@ const arches = [
   teeth.slice(42),
   teeth.slice(16, 32),
 ];
-const colors = ["#fff", "#bcebd9", "#fcc0bb", "#acd7ff", "#dedde6", "#ffe29e"];
-function SymbolFDI({ n, condition }) {
-  const front = n % 10 <= 3;
+const fills = {
+  amf: "#000",
+  gif: "#008653",
+  cof: "#008653",
+  fis: "#d51d2b",
+  fmc: "#000",
+  poc: "#008653",
+  mpc: "#008653",
+  gmc: "#d51d2b",
+  inl: "#000",
+  onl: "#000",
+};
+function SymbolFDI({ n, condition, note }) {
+  const marks = dentalMarks(n, note, condition);
+  const has = (...codes) => marks.some((m) => codes.includes(m.code));
+  const faces = facePoints(n);
+  const label = marks
+    .filter(
+      (m) =>
+        !m.faces &&
+        !fills[m.code] &&
+        ![
+          "sou",
+          "mis",
+          "mam",
+          "nvt",
+          "nv",
+          "rct",
+          "rrx",
+          "cfr",
+          "dia",
+        ].includes(m.code),
+    )
+    .map((m) => m.code.toUpperCase())
+    .join("/");
+  const triangle = has("nvt", "nv", "rct");
+  const cross = has("mis", "mam", "prd", "fld");
+  const generic =
+    !marks.length && (condition === "Tambalan" || condition === "Mahkota");
   return (
-    <svg viewBox="0 0 40 40" aria-hidden="true">
-      <rect
-        x="1"
-        y="1"
-        width="38"
-        height="38"
-        fill={colors[conditions.indexOf(condition)] || "white"}
-      />
-      <path
-        fill="none"
-        d={
-          front
-            ? "M1 1L10 20H30L39 1M1 39L10 20M39 39L30 20"
-            : "M1 1L10 10H30L39 1M1 39L10 30H30L39 39M10 10V30M30 10V30"
-        }
-      />
-      {condition === "Hilang" && (
-        <path d="M2 2L38 38M38 2L2 38" stroke="#703d57" strokeWidth="3" />
+    <svg viewBox="0 -7 40 54" aria-hidden="true">
+      <rect x="2" y="2" width="36" height="36" fill="white" />
+      {Object.entries(faces).map(([face, points]) => {
+        const material = marks.findLast(
+          (m) => fills[m.code] && (!m.faces || m.faces.includes(face)),
+        );
+        return (
+          <polygon
+            key={face}
+            points={points}
+            fill={fills[material?.code] || "white"}
+          />
+        );
+      })}
+      {Object.entries(faces).map(
+        ([face, points]) =>
+          marks.some((m) => m.code === "car" && m.faces.includes(face)) && (
+            <polygon
+              key={face}
+              points={points}
+              fill="none"
+              stroke="black"
+              strokeLinejoin="round"
+              strokeWidth="3.6"
+            />
+          ),
+      )}
+      {cross && (
+        <path d="M3 3L37 37M37 3L3 37" stroke="black" strokeWidth="5" />
+      )}
+      {has("rrx") && <path d="M4 2L18 38M36 2L22 38" strokeWidth="4" />}
+      {has("cfr") && <path d="M20 2L10 38M30 2L20 38" strokeWidth="2.5" />}
+      {has("dia") && (
+        <path d="M35 -3H6L12 -6M6 -3L12 0" fill="none" strokeWidth="2" />
+      )}
+      {triangle && (
+        <path
+          d="M14 38H26L20 46Z"
+          stroke="black"
+          fill={has("rct") ? "black" : "white"}
+          strokeWidth="1.5"
+        />
+      )}
+      {label && (
+        <text
+          x="20"
+          y={has("prd", "fld") ? 46 : 0}
+          textAnchor="middle"
+          stroke="none"
+          fontSize="9"
+          fontWeight="bold"
+        >
+          {label}
+        </text>
+      )}
+      {generic && (
+        <text
+          x="20"
+          y="24"
+          textAnchor="middle"
+          stroke="white"
+          strokeWidth="2"
+          paintOrder="stroke"
+          fontSize="12"
+          fontWeight="bold"
+        >
+          {condition[0]}
+        </text>
       )}
     </svg>
   );
@@ -98,14 +185,30 @@ export default function Odontogram({
                     }
                   />
                 )}
-                {filled.map((x) => (
-                  <div key={x}>
-                    {x} ·{" "}
-                    {[chart[x], (!editable || x !== current) && notes[x]]
-                      .filter(Boolean)
-                      .join(" — ") || "Catatan"}
+                {editable && current === selected && notes[current] && (
+                  <div className="fdiPreview" aria-live="polite">
+                    <SymbolFDI
+                      n={current}
+                      condition={chart[current]}
+                      note={notes[current]}
+                    />
+                    {dentalMarks(current, notes[current])
+                      .map(({ faces, code }) =>
+                        [faces, code].filter(Boolean).join(" "),
+                      )
+                      .join(" · ") || "Tidak ada kode terbaca"}
                   </div>
-                ))}
+                )}
+                {filled
+                  .filter((x) => !editable || x !== current || chart[x])
+                  .map((x) => (
+                    <div key={x}>
+                      {x} ·{" "}
+                      {[chart[x], (!editable || x !== current) && notes[x]]
+                        .filter(Boolean)
+                        .join(" — ") || "Catatan"}
+                    </div>
+                  ))}
               </div>
             );
           }
@@ -127,7 +230,7 @@ export default function Odontogram({
       <small>
         Nomor dalam kurung siku menunjukkan gigi sulung.
         {editable
-          ? " Pilih nomor atau gambar gigi untuk mengisi kondisi dan catatan."
+          ? " Ketik kode di baris gigi, misalnya car, MOD car atau DO car - nvt. Kode di awal catatan menentukan gambar. Tanpa lokasi, car memakai O (oklusal)."
           : ""}
       </small>
       {table(true)}
@@ -151,14 +254,17 @@ export default function Odontogram({
                       ? {
                           type: "button",
                           "aria-label":
-                            "Gigi " + n + " " + (chart[n] || conditions[0]),
+                            "Gigi " +
+                            n +
+                            " " +
+                            (notes[n] || chart[n] || conditions[0]),
                           "aria-pressed": n === selected,
                           onClick: () => choose(n),
                         }
                       : {})}
                   >
                     {i < 2 && number}
-                    <SymbolFDI n={n} condition={chart[n]} />
+                    <SymbolFDI n={n} condition={chart[n]} note={notes[n]} />
                     {i >= 2 && number}
                   </Tag>
                 );
@@ -168,13 +274,46 @@ export default function Odontogram({
         </div>
       </div>
       <div className="fdiLegend">
-        {conditions.slice(1).map((c, i) => (
-          <span key={c}>
-            <i style={{ background: colors[i + 1] }} />
-            {c}
+        {[
+          ["car", "Karies"],
+          ["amf", "Amalgam"],
+          ["cof", "Komposit / GIC"],
+          ["fis", "Sealant"],
+          ["mis", "Hilang"],
+          ["nvt", "Non-vital"],
+          ["rct", "Saluran akar"],
+        ].map(([code, title]) => (
+          <span key={code}>
+            <SymbolFDI n={36} note={code} />
+            {title}
           </span>
         ))}
       </div>
+      {editable && (
+        <details className="fdiGuide">
+          <summary>Panduan kode dan lokasi permukaan</summary>
+          <p>
+            M mesial · O oklusal · D distal · V vestibular · L lingual / palatal
+          </p>
+          <p>
+            car karies · amf amalgam · gif ionomer kaca · cof komposit · fis
+            sealant. Contoh: OV amf, ML cof.
+          </p>
+          <p>
+            nvt non-vital (segitiga kosong) · rct perawatan saluran akar
+            (segitiga hitam) · mis / mam hilang · cfr fraktur · rrx sisa akar
+          </p>
+          <p>
+            fmc mahkota logam · poc porselen · mpc logam porselen · gmc logam
+            emas. T dan M di tengah gambar menunjukkan tambalan dan mahkota
+            tanpa rincian bahan.
+          </p>
+          <p>
+            Gunakan nomor sesuai baris. Pisahkan beberapa kode dengan tanda
+            titik koma. Periksa gambar sebelum menyimpan.
+          </p>
+        </details>
+      )}
       {editable && (
         <div className="fdiEditor">
           <label>

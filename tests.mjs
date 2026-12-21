@@ -86,3 +86,23 @@ test("sesi, batas waktu, irisan lintas dokter, koreksi dan pembatalan", () => {
   add({ patient: 2, time: "09:00" });
   assert.equal(db.visits.at(-1).duration, 60);
 });
+
+import { dentalMarks, facePoints } from "./lib/odontogram.mjs";
+test("kode odontogram per gigi dan penanda tambahan", () => {
+  for (const note of ["car", "36 car", "gigi 36 car", "O-car", "O car"])
+    assert.deepEqual(dentalMarks(36, note), [{ code: "car", faces: "O" }]);
+  assert.deepEqual(dentalMarks(36, "MOD car - nvt"), [
+    { code: "car", faces: "MOD" },
+    { code: "nvt" },
+  ]);
+  assert.deepEqual(dentalMarks(36, "OV amf; rct"), [
+    { code: "amf", faces: "OV" },
+    { code: "rct" },
+  ]);
+  assert.deepEqual(dentalMarks(36, "mis"), [{ code: "mis" }]);
+  for (const note of ["37 car", "tanpa car", "caries", ""])
+    assert.deepEqual(dentalMarks(36, note), []);
+  assert.equal(facePoints(36).M, facePoints(46).D);
+  assert.equal(facePoints(36).V, facePoints(26).L);
+  assert.equal(facePoints(75).M, facePoints(36).M);
+});

@@ -1,3 +1,5 @@
+import { useState } from "react";
+import { savedServices } from "../../lib/service-fees.mjs";
 import { procedureCost, poliOf } from "../../lib/masters.mjs";
 import { Pill, Trash2 } from "lucide-react";
 import { balances } from "../../lib/inventory/stock.mjs";
@@ -9,7 +11,7 @@ import {
 import { money, today } from "../../lib/clinic.mjs";
 export function BillLines({
   visit,
-  selectedService = visit.record?.service,
+  services = savedServices(visit.record),
   procedures = visit.record?.procedures || [],
   service = serviceCost(visit) - procedureCost(procedures),
   lines = visit.record?.drugs || [],
@@ -18,12 +20,19 @@ export function BillLines({
   const drugs = drugCost(lines);
   return (
     <div className="rxBill">
+      {services.map((s) => (
+        <div key={s.id} className="row">
+          <span>
+            {s.name}
+            <small>
+              {s.code} · {s.qty ?? 1} × {money(s.price)}
+            </small>
+          </span>
+          <b>{money(s.price * (s.qty ?? 1))}</b>
+        </div>
+      ))}
       <div className="row">
-        <span>
-          {selectedService
-            ? "Biaya layanan · " + selectedService.name
-            : "Biaya layanan"}
-        </span>
+        <span>{services.length ? "Subtotal layanan" : "Biaya layanan"}</span>
         <b>{money(service)}</b>
       </div>
       {procedures.map((x) => (
@@ -69,54 +78,170 @@ export function BillLines({
     </div>
   );
 }
-export function ServiceInput({ db, v, fee, setFee, service, setService }) {
-  const old = v.record?.service;
-  const available = (db.services ?? []).filter(
-    (s) => s.active && s.poli === poliOf(v) && s.id !== old?.id,
+export function ServiceInput({ db, v, fee, setFee, services, setServices }) {
+  const [query, search] = useState("");
+  const old = savedServices(v.record);
+  const options = [
+    ...old,
+    ...(db.services ?? []).filter(
+      (s) =>
+        s.active && s.poli === poliOf(v) && !old.some((o) => o.id === s.id),
+    ),
+  ];
+  const visible = options.filter((s) =>
+    [s.code, s.name, s.category]
+      .join(" ")
+      .toLowerCase()
+      .includes(query.trim().toLowerCase()),
   );
-  const options = old ? [old, ...available] : available;
   return (
-    <>
-      <label>
-        Biaya layanan · Poli {poliOf(v)}
-        <select
-          name="serviceId"
-          value={service?.id ?? ""}
-          onChange={(e) => {
-            const next = options.find((s) => s.id === e.target.value);
-            setService(next);
-            setFee(String(next?.price ?? 0));
-          }}
-        >
-          <option value="">Tanpa layanan / nominal manual</option>
-          {options.map((s) => (
-            <option key={s.id} value={s.id}>
-              {s.code} · {s.name} — {money(s.price)}
-              {s === old ? " (tarif tersimpan)" : ""}
-            </option>
-          ))}
-        </select>
-        {!options.length && (
+    <div className="servicePicker">
+      <b>Biaya layanan · Poli {poliOf(v)}</b>
+      {options.length ? (
+        <>
           <small>
-            Belum ada tarif aktif untuk poli ini. Tambahkan di Master Biaya
-            Layanan.
+            Centang layanan, lalu isi Qty untuk setiap layanan yang dipilih.
           </small>
-        )}
-      </label>
-      <label>
-        Tarif layanan di luar tindakan dan obat (Rp)
-        <input
-          name="fee"
-          type="number"
-          min="0"
-          step="1"
-          required
-          readOnly={!!service}
-          value={fee}
-          onChange={(e) => setFee(e.target.value)}
-        />
-      </label>
-    </>
+          {options.length > 5 && (
+            <input
+              type="search"
+              aria-label="Cari layanan"
+              placeholder="Cari kode atau nama layanan"
+              value={query}
+              onChange={(e) => search(e.target.value)}
+              onKeyDown={(e) => {
+                if (e.key === "Enter") e.preventDefault();
+              }}
+            />
+          )}
+          <div
+            className="serviceOptions"
+            role="group"
+            aria-label="Daftar biaya layanan"
+          >
+            {!visible.length && <small>Layanan tidak ditemukan.</small>}
+            {visible.map((s) => {
+              const checked = services.some((x) => x.id === s.id);
+              return (
+                <label key={s.id}>
+                  <input
+                    type="checkbox"
+                    checked={checked}
+                    onChange={() => {
+                      setServices(
+                        checked
+                          ? services.filter((x) => x.id !== s.id)
+                          : [...services, { ...s, qty: s.qty ?? 1 }],
+                      );
+                    }}
+                  />
+                  <span>
+                    {s.name}
+                    <small>
+                      {s.code}
+                      {old.includes(s) ? " · Tarif tersimpan" : ""}
+                    </small>
+                  </span>
+                  <b>{money(s.price)}</b>
+                </label>
+              );
+            })}
+          </div>
+        </>
+      ) : (
+        <small>
+          Belum ada tarif aktif untuk poli ini. Tambahkan di Master Biaya
+          Layanan.
+        </small>
+      )}
+      {services.length ? (
+        <>
+          {services.map((s) => {
+            const previous = old.find((x) => x.id === s.id);
+            const active = db.services?.some(
+              (x) => x.id === s.id && x.active && x.poli === poliOf(v),
+            );
+            const max = active ? 999 : (previous?.qty ?? 1);
+            const qty = s.qty ?? 1;
+            const update = (value) =>
+              setServices(
+                services.map((x) => (x.id === s.id ? { ...x, qty: value } : x)),
+              );
+            return (
+              <div className="serviceQty" key={s.id}>
+                <span>
+                  {s.name}
+                  <small>
+                    {money(s.price)} per layanan
+                    {!active ? " · Nonaktif, Qty hanya bisa dikurangi" : ""}
+                  </small>
+                </span>
+                <div className="qtyControls">
+                  <button
+                    type="button"
+                    className="soft"
+                    aria-label={"Kurangi Qty " + s.name}
+                    disabled={qty <= 1}
+                    onClick={() => update(Number(qty) - 1)}
+                  >
+                    −
+                  </button>
+                  <label>
+                    Qty
+                    <input
+                      type="number"
+                      inputMode="numeric"
+                      aria-label={"Qty " + s.name}
+                      min="1"
+                      max={max}
+                      step="1"
+                      required
+                      value={qty}
+                      onChange={(e) =>
+                        update(
+                          e.target.value === "" ? "" : Number(e.target.value),
+                        )
+                      }
+                    />
+                  </label>
+                  <button
+                    type="button"
+                    className="soft"
+                    aria-label={"Tambah Qty " + s.name}
+                    disabled={qty >= max}
+                    onClick={() => update(Number(qty) + 1)}
+                  >
+                    +
+                  </button>
+                </div>
+                <b>{money(s.price * qty)}</b>
+              </div>
+            );
+          })}
+          <div className="row" aria-live="polite">
+            <span>Subtotal · {services.length} jenis layanan</span>
+            <b>{money(fee)}</b>
+          </div>
+        </>
+      ) : (
+        <label>
+          Biaya layanan manual (Rp)
+          <input
+            name="fee"
+            type="number"
+            min="0"
+            step="1"
+            required
+            value={fee}
+            onChange={(e) => setFee(e.target.value)}
+          />
+          <small>
+            Nominal manual hanya digunakan jika tidak ada layanan yang
+            dicentang.
+          </small>
+        </label>
+      )}
+    </div>
   );
 }
 export default function Prescription({
@@ -126,8 +251,8 @@ export default function Prescription({
   setLines,
   fee,
   setFee,
-  service,
-  setService,
+  services,
+  setServices,
   procedures,
 }) {
   const items = balances(db).items;
@@ -260,14 +385,14 @@ export default function Prescription({
         )}
       </div>
       {!v.paid && (
-        <ServiceInput {...{ db, v, fee, setFee, service, setService }} />
+        <ServiceInput {...{ db, v, fee, setFee, services, setServices }} />
       )}
       {plan && (
         <BillLines
           procedures={procedures}
           visit={v}
           service={Number(fee)}
-          selectedService={service ?? null}
+          services={services}
           lines={plan.lines}
           total
         />

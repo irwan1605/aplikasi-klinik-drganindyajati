@@ -1,0 +1,4 @@
+CREATE TABLE IF NOT EXISTS clinic_invoice_sends (
+  token CHAR(64) PRIMARY KEY,
+  created TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+);

@@ -28,6 +28,11 @@ test("hak pasien, superadmin, sesi dan pemulihan sekali pakai", async (t) => {
             return true;
           },
         };
+  if (store.reserveInvoiceSend) {
+    const key = "a".repeat(64);
+    assert.equal(await store.reserveInvoiceSend(key), true);
+    assert.equal(await store.reserveInvoiceSend(key), false);
+  }
   const cwd = process.cwd();
   try {
     process.chdir(mkdtempSync(join(tmpdir(), "klinik-test-")));
@@ -71,6 +76,7 @@ test("hak pasien, superadmin, sesi dan pemulihan sekali pakai", async (t) => {
   await call("login", user);
 
   const patientView = await call("");
+  await call("invoice/1/whatsapp", {}, 404);
   assert.equal(patientView.db.services, undefined);
   for (const type of ["serviceSave", "serviceDelete"])
     await call("change", { type, rev: patientView.rev, data: {} }, 403);
@@ -392,7 +398,7 @@ test("hak pasien, superadmin, sesi dan pemulihan sekali pakai", async (t) => {
     fee: "1",
   });
   assert.equal(priced.db.visits[0].fee, 121000);
-  assert.equal(priced.db.visits[0].record.service.name, tariff.name);
+  assert.equal(priced.db.visits[0].record.services[0].name, tariff.name);
   await update("serviceSave", serviceId, { ...tariff, price: "90000" });
   await update("serviceDelete", serviceId, {});
   const retained = await update("editRecord", 1, {
@@ -402,15 +408,93 @@ test("hak pasien, superadmin, sesi dan pemulihan sekali pakai", async (t) => {
   });
   assert.equal(retained.db.visits[0].fee, 121000);
   assert.equal(retained.db.services.length, 1);
+  const secondFee = (
+    await update("serviceSave", null, {
+      ...tariff,
+      code: "LG2",
+      name: "Administrasi",
+      price: "15000",
+    })
+  ).db.services.at(-1);
+  const serviceIds = [serviceId, secondFee.id];
+  await update(
+    "editRecord",
+    1,
+    { ...soap, serviceIds: [serviceId, serviceId] },
+    400,
+  );
+  await update(
+    "editRecord",
+    1,
+    { ...soap, serviceIds: [serviceId, general.id] },
+    400,
+  );
+  const multiple = await update("editRecord", 1, {
+    ...soap,
+    procedures,
+    serviceIds,
+    fee: "1",
+  });
+  assert.equal(multiple.db.visits[0].fee, 136000);
+  assert.deepEqual(
+    multiple.db.visits[0].record.services.map((s) => s.price),
+    [65000, 15000],
+  );
+  await update("serviceSave", secondFee.id, {
+    ...tariff,
+    code: "LG2",
+    name: "Administrasi",
+    price: "22000",
+  });
+  const again = await update("editBill", 1, { method: "", serviceIds });
+  assert.equal(again.db.visits[0].fee, 136000);
+  const serviceQuantities = { [serviceId]: 1, [secondFee.id]: 3 };
+  const withQty = await update("editRecord", 1, {
+    ...soap,
+    procedures,
+    serviceIds,
+    serviceQuantities,
+    fee: "1",
+  });
+  assert.equal(withQty.db.visits[0].fee, 166000);
+  const reopened = (await call("")).db.visits[0];
+  assert.deepEqual(
+    reopened.record.services.map((s) => s.qty),
+    [1, 3],
+  );
+  assert.equal(reopened.record.services[1].price, 15000);
+  const corrected = await update("editBill", 1, {
+    method: "",
+    serviceIds,
+    serviceQuantities: { ...serviceQuantities, [secondFee.id]: 2 },
+  });
+  assert.equal(corrected.db.visits[0].fee, 151000);
+  await update(
+    "editRecord",
+    1,
+    {
+      ...soap,
+      procedures,
+      serviceIds,
+      serviceQuantities: { ...serviceQuantities, [secondFee.id]: 0 },
+    },
+    400,
+  );
+  const reduced = await update("editBill", 1, {
+    method: "",
+    serviceIds: [serviceId],
+  });
+  assert.equal(reduced.db.visits[0].fee, 121000);
   const manual = await update("editBill", 1, {
     fee: "50000",
     method: "",
     serviceId: "",
   });
   assert.equal(manual.db.visits[0].fee, 106000);
-  assert.equal(manual.db.visits[0].record.service, undefined);
+  assert.deepEqual(manual.db.visits[0].record.services, []);
   await update("editBill", 1, { fee: "50000", method: "" });
   await update("pay", 1, { method: "QRIS" });
+  await update("editRecord", 1, { ...soap, serviceIds: [secondFee.id] }, 400);
   await update("editRecord", 1, { ...soap, procedures: [] }, 400);
   await update("editRecord", 1, { ...soap, drugs: [line] }, 400);
   await update("deleteVisit", 1, {}, 400);

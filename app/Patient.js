@@ -7,6 +7,7 @@ import { LogOut, CalendarPlus } from "lucide-react";
 import { stages, money, today } from "../lib/clinic.mjs";
 import Dialog from "./Dialog";
 import { BillLines } from "./inventory/Prescription";
+import PrintInvoice from "./inventory/Invoice";
 import { prescriptionText } from "../lib/inventory/prescription.mjs";
 export default function Patient({ snap, request, error, busy, modal, open }) {
   const [tab, select] = useState(0);
@@ -109,6 +110,9 @@ export default function Patient({ snap, request, error, busy, modal, open }) {
                     {money(v.fee)} ·{" "}
                     {v.paid ? "Lunas via " + v.paid : "Belum lunas"}
                   </b>
+                  <div className="mt-3">
+                    <PrintInvoice visit={v} patient={p} />
+                  </div>
                 </>
               )}
             </section>

@@ -1,0 +1,229 @@
+.invoiceSheet {
+  display: none;
+}
+@page invoiceA4 {
+  size: A4 portrait;
+  margin: 14mm 13mm;
+}
+@media print {
+  body:has(> .invoiceSheet) {
+    page: invoiceA4;
+    margin: 0;
+    padding: 0;
+    display: block;
+    background: white;
+    overflow: visible;
+    height: auto;
+  }
+  body:has(> .invoiceSheet) > :not(.invoiceSheet) {
+    display: none !important;
+  }
+  body > .invoiceSheet {
+    display: block;
+    color: #17334d;
+    font:
+      10pt/1.35 Arial,
+      sans-serif;
+    overflow-wrap: anywhere;
+    print-color-adjust: exact;
+    -webkit-print-color-adjust: exact;
+  }
+  .invoiceSheet b {
+    font-weight: 700;
+    color: #133752;
+  }
+  .invoiceHead {
+    display: flex;
+    align-items: center;
+    gap: 5mm;
+    border-bottom: 2pt solid #104678;
+    padding-bottom: 3mm;
+    color: #104678;
+    font-size: 11pt;
+  }
+  .invoiceHead img {
+    width: 35mm;
+    height: auto;
+  }
+  .invoiceHead h1 {
+    font: bold 16pt/1.25 Arial;
+    margin: 0 0 1mm;
+    color: #104678;
+    letter-spacing: normal;
+  }
+  .invoiceId {
+    margin-left: auto;
+    text-align: right;
+    font-size: 9pt;
+  }
+  .invoiceId b {
+    display: block;
+    font-size: 15pt;
+  }
+  .invoiceInfo,
+  .invoicePayment {
+    display: grid;
+    grid-template-columns: 1.5fr 1fr 1.1fr;
+    gap: 4mm;
+    margin: 6mm 0;
+    color: #49647a;
+    font-size: 9pt;
+  }
+  .invoiceInfo b,
+  .invoicePayment b {
+    display: block;
+    font-size: 10pt;
+    margin-top: 0.8mm;
+  }
+  .invoiceSheet table {
+    border-collapse: collapse;
+    table-layout: fixed;
+    width: 100%;
+    white-space: normal;
+    font: 9.5pt/1.3 Arial;
+  }
+  .invoiceSheet thead {
+    display: table-header-group;
+  }
+  .invoiceSheet tr,
+  .invoiceHead,
+  .invoiceInfo,
+  .invoiceEnd {
+    break-inside: avoid;
+  }
+  .invoiceSheet td,
+  .invoiceSheet th {
+    padding: 2mm;
+    border: 0;
+    border-bottom: 1px solid #c8d7e0;
+    text-align: left;
+    vertical-align: top;
+  }
+  .invoiceSheet thead th {
+    background: #123f69;
+    color: white;
+    font: bold 9pt Arial;
+    padding-block: 2.6mm;
+  }
+  .invoiceSheet tr > :nth-child(3),
+  .invoiceSheet tr > :last-child {
+    text-align: right;
+  }
+  .invoiceSheet tr > :nth-child(4),
+  .invoiceSheet tr > :first-child:not([colspan]) {
+    text-align: center;
+  }
+  .invoiceSheet .invoiceCategory {
+    break-after: avoid;
+  }
+  .invoiceSheet .invoiceCategory th {
+    text-align: left;
+    background: #e7f3f5;
+    color: #005e65;
+    font: bold 10pt Arial;
+  }
+  .invoiceSheet .invoiceSubtotal {
+    break-before: avoid;
+    font-weight: bold;
+    color: #234d6a;
+  }
+  .invoiceSheet .invoiceSubtotal td {
+    text-align: right;
+  }
+  .invoiceTotal {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 4mm;
+    margin-top: 4mm;
+    padding: 3mm;
+    background: #e5f4f1;
+    border-block: 1pt solid #00716d;
+    font-weight: bold;
+    font-size: 12pt;
+  }
+  .invoiceTotal b {
+    color: #005e58;
+    font-size: 14pt;
+  }
+  .invoicePayment {
+    margin: 4mm 0;
+    padding: 0 3mm;
+  }
+  .invoicePayment > :last-child {
+    text-align: right;
+  }
+  .invoiceSign {
+    display: flex;
+    justify-content: space-between;
+    text-align: center;
+    padding: 5mm 8mm 0;
+    border-top: 1px solid #c8d7e0;
+    margin-top: 6mm;
+  }
+  .invoiceSign div {
+    width: 60mm;
+  }
+  .invoiceSign b {
+    display: block;
+    margin-top: 16mm;
+    border-top: 1px solid #48667c;
+    padding-top: 1mm;
+    font-size: 9pt;
+  }
+  .invoiceSign div:last-child b {
+    font-weight: 400;
+  }
+}
+.invoiceActions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: center;
+}
+.invoiceActions button {
+  margin: 0;
+  min-height: 42px;
+}
+.invoiceActions .invoiceWA {
+  background: #13784b;
+  color: white;
+}
+.waInvoice {
+  position: fixed;
+  inset: 0;
+  margin: auto;
+  width: min(420px, 94vw);
+  max-height: 90dvh;
+  padding: 20px;
+  border: 0;
+  border-radius: 16px;
+  color: #143553;
+  background: white;
+  overflow: auto;
+  overflow-wrap: anywhere;
+}
+.waInvoice[open] {
+  display: grid;
+  gap: 12px;
+}
+.waInvoice::backdrop {
+  background: #102c47a6;
+}
+.waInvoice a {
+  display: block;
+  text-align: center;
+  background: #13784b;
+  color: white;
+  border-radius: 10px;
+  padding: 12px;
+  font-weight: bold;
+}
+.invoiceActions [role="alert"] {
+  color: #a32928;
+}
+@media print {
+  .invoiceActions {
+    display: none !important;
+  }
+}

@@ -252,3 +252,19 @@ form .rxCheck input {
   width: 18px;
   flex-shrink: 0;
 }
+.servicePicker { display:grid; gap:8px; min-width:0; padding:12px; background:#f2faf9; border:1px solid #cbe7e4; border-radius:12px }
+.serviceOptions { max-height:240px; overflow:auto; display:grid; gap:5px }
+.serviceOptions label { display:grid; grid-template-columns:20px minmax(0,1fr) auto; align-items:center; gap:9px; padding:10px; border:1px solid #d8e4eb; border-radius:9px; background:white; cursor:pointer; overflow-wrap:anywhere }
+.serviceOptions label:has(:checked) { border-color:#00847e; background:#e2f6f3 }
+.serviceOptions input[type="checkbox"] { width:18px; height:18px; margin:0; accent-color:#007b78 }
+.serviceOptions small { display:block }
+.servicePicker .row { flex-wrap:wrap; gap:6px }
+.serviceOptions b { font-size:13px }
+.serviceQty { display:flex; align-items:center; flex-wrap:wrap; gap:10px; padding:10px; background:white; border:1px solid #cbe7e4; border-radius:10px }
+.serviceQty > span { flex:1 1 140px; overflow-wrap:anywhere; font-weight:600 }
+.serviceQty small { display:block; font-weight:400 }
+.serviceQty > b { margin-left:auto; color:#006961 }
+.qtyControls { display:flex; align-items:flex-end; gap:5px }
+.qtyControls label { font-size:12px; text-align:center }
+.serviceQty .qtyControls button { padding:0; width:38px; height:40px; margin:0; font-size:20px; justify-content:center }
+.serviceQty .qtyControls input { width:65px; height:40px; padding:4px; font-size:16px; margin:3px 0 0; text-align:center }

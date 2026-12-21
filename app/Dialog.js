@@ -1,4 +1,7 @@
+import { savedServices, serviceSubtotal } from "../lib/service-fees.mjs";
 import Booking from "./Booking";
+import { whatsappNumber } from "../lib/invoice.mjs";
+import PrintInvoice from "./inventory/Invoice";
 import Procedures from "./masters/Procedures";
 import { poliOf, procedureCost } from "../lib/masters.mjs";
 import { useState, useEffect } from "react";
@@ -30,6 +33,9 @@ export default function Dialog({ modal, db, open, send, error, busy }) {
     poliOf(v) === "Gigi" &&
     ["record", "editRecord", "detail"].includes(kind);
   const [printDental, printMode] = useState(false);
+  const [consent, setConsent] = useState(
+    !!p?.invoiceConsent && p.invoiceConsent === whatsappNumber(p.phone),
+  );
   const editingDental = dental && kind !== "detail";
   const historyUrl = editingDental && v.id ? "/api/odontogram/" + v.id : null;
   const [timeline, setTimeline] = useState({ past: [], future: [] });
@@ -118,10 +124,13 @@ export default function Dialog({ modal, db, open, send, error, busy }) {
     (d) =>
       d.active || (v?.doctorId ? v.doctorId === d.id : v?.doctor === d.name),
   );
-  const [fee, setFee] = useState(
-    String(serviceCost(v) - procedureCost(record?.procedures)),
+  const [manualFee, setFee] = useState(
+    savedServices(record).length
+      ? "0"
+      : String(serviceCost(v) - procedureCost(record?.procedures)),
   );
-  const [service, setService] = useState(record?.service);
+  const [services, setServices] = useState(savedServices(record));
+  const fee = services.length ? String(serviceSubtotal(services)) : manualFee;
   function input(k, label, type = "text", value = "", options) {
     return (
       <label key={k}>
@@ -223,6 +232,17 @@ export default function Dialog({ modal, db, open, send, error, busy }) {
                 ...modal.archive,
                 notes,
                 ...fields,
+                ...(kind === "editBill" ||
+                (!v?.archivedRecord &&
+                  ["record", "editRecord"].includes(kind) &&
+                  !v?.paid)
+                  ? {
+                      serviceIds: services.map((s) => s.id),
+                      serviceQuantities: Object.fromEntries(
+                        services.map((s) => [s.id, Number(s.qty ?? 1)]),
+                      ),
+                    }
+                  : {}),
                 ...(["record", "editRecord"].includes(kind)
                   ? {
                       procedures: procedures.map(({ id, qty }) => ({
@@ -282,7 +302,28 @@ export default function Dialog({ modal, db, open, send, error, busy }) {
                 p?.gender,
                 ["Perempuan", "Laki-laki"].map((x) => [x, x]),
               )}
-              {input("phone", "Nomor telepon", "tel", p?.phone)}
+              <label>
+                Nomor telepon
+                <input
+                  name="phone"
+                  type="tel"
+                  required
+                  defaultValue={p?.phone}
+                  onChange={() => setConsent(false)}
+                />
+              </label>
+              <label className="flex items-center gap-2">
+                <input
+                  type="checkbox"
+                  name="invoiceConsent"
+                  style={{ width: "auto", margin: 0 }}
+                  checked={consent}
+                  onChange={(e) => setConsent(e.target.checked)}
+                />
+                Nomor sudah diverifikasi dan pasien menyetujui pengiriman PDF
+                tagihan berisi rincian layanan, tindakan, dan obat melalui
+                WhatsApp.
+              </label>
               {input("allergy", "Riwayat alergi", "text", p?.allergy)}
               {!p && (
                 <label className="flex items-center gap-2">
@@ -358,12 +399,12 @@ export default function Dialog({ modal, db, open, send, error, busy }) {
                   {kind === "editBill" ? (
                     <>
                       <ServiceInput
-                        {...{ db, v, fee, setFee, service, setService }}
+                        {...{ db, v, fee, setFee, services, setServices }}
                       />
                       <BillLines
                         visit={v}
                         service={Number(fee)}
-                        selectedService={service ?? null}
+                        services={services}
                         total
                       />
                       <label>
@@ -478,8 +519,8 @@ export default function Dialog({ modal, db, open, send, error, busy }) {
                               setLines,
                               fee,
                               setFee,
-                              service,
-                              setService,
+                              services,
+                              setServices,
                             }}
                           />
                         </>
@@ -553,12 +594,7 @@ export default function Dialog({ modal, db, open, send, error, busy }) {
                                   Catat pembayaran
                                 </button>
                               )}
-                              <button
-                                type="button"
-                                onClick={() => window.print()}
-                              >
-                                Cetak tagihan
-                              </button>
+                              <PrintInvoice visit={v} patient={p} />
                             </>
                           )}
                           <div className="clinical">

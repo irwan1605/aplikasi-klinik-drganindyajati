@@ -367,3 +367,103 @@ test("riwayat bertahan setelah simpan dan buka termasuk redo dan penghapusan", (
     validateHistory({ past: [{ notes: { 36: "x".repeat(301) } }], future: [] }),
   );
 });
+
+import { resolveServices, serviceSubtotal } from "./lib/service-fees.mjs";
+test("Qty layanan dihitung per baris dan harus bilangan bulat positif", () => {
+  const db = {
+    services: [
+      { id: "a", price: 15000, active: true, poli: "Gigi" },
+      { id: "b", price: 65000, active: true, poli: "Gigi" },
+    ],
+  };
+  const rows = (a) =>
+    resolveServices(
+      db,
+      { poli: "Gigi" },
+      { serviceIds: ["a", "b"], serviceQuantities: { a, b: 3 } },
+    );
+  assert.equal(serviceSubtotal(rows(2)), 225000);
+  for (const invalid of [0, -1, 1.5, 1000, "2", null, undefined])
+    assert.throws(() => rows(invalid));
+});
+test("tarif lama satu layanan tetap berlaku saat menambah layanan lain", () => {
+  const old = { id: "one", name: "Konsultasi", code: "K1", price: 55000 };
+  const visit = { poli: "Gigi", record: { service: old } };
+  const db = {
+    services: [
+      { ...old, active: false, price: 95000 },
+      {
+        id: "two",
+        code: "L2",
+        poli: "Gigi",
+        active: true,
+        name: "Administrasi",
+        price: 15000,
+      },
+    ],
+  };
+  assert.deepEqual(resolveServices(db, visit, {}), [old]);
+  assert.equal(
+    serviceSubtotal(resolveServices(db, visit, { serviceIds: ["one", "two"] })),
+    70000,
+  );
+});
+
+import { whatsappNumber, invoiceGroups } from "./lib/invoice.mjs";
+test("nomor WhatsApp dan rincian tagihan untuk PDF", () => {
+  assert.equal(whatsappNumber("0812 3456-7890"), "6281234567890");
+  assert.equal(whatsappNumber("+62 812 3456 7890"), "6281234567890");
+  assert.equal(whatsappNumber("+81 9012345678"), "819012345678");
+  assert.equal(whatsappNumber("0812?text=note"), "");
+  assert.equal(whatsappNumber(null), "");
+  const groups = invoiceGroups({
+    record: {
+      procedures: [{ price: 40000, qty: 2 }],
+      drugs: [{ price: 1000, qty: 5 }],
+    },
+    fee: 105000,
+  });
+  assert.equal(groups[0][1][0].price, 20000);
+  assert.deepEqual(
+    groups.map(([name]) => name),
+    ["Layanan", "Tindakan", "Obat"],
+  );
+});
+import { sendInvoice, whatsappConfig } from "./lib/whatsapp.mjs";
+test("WhatsApp hanya mengirim PDF tagihan ke nomor terverifikasi dengan templat", async () => {
+  const db = seed(true),
+    visit = db.visits[0],
+    patient = { ...db.patients[0], phone: "081234567890" };
+  const config = whatsappConfig({
+    WHATSAPP_ACCESS_TOKEN: "dummy",
+    WHATSAPP_PHONE_NUMBER_ID: "123",
+    WHATSAPP_INVOICE_TEMPLATE: "tagihan_klinik",
+  });
+  assert.equal(whatsappConfig({}), null);
+  const calls = [];
+  const fake = async (url, options) => {
+    calls.push(url);
+    if (url.endsWith("/media")) {
+      const file = options.body.get("file");
+      assert.equal(file.type, "application/pdf");
+      assert.equal(await file.slice(0, 4).text(), "%PDF");
+      return Response.json({ id: "mock_media" });
+    }
+    const request = JSON.parse(options.body);
+    assert.equal(request.to, "6281234567890");
+    assert.equal(
+      request.template.components[0].parameters[0].document.id,
+      "mock_media",
+    );
+    assert.equal(request.template.name, "tagihan_klinik");
+    return Response.json({ messages: [{ id: "mock_message" }] });
+  };
+  await assert.rejects(sendInvoice(visit, patient, config, fake));
+  assert.equal(calls.length, 0);
+  patient.invoiceConsent = "6281234567890";
+  assert.equal(await sendInvoice(visit, patient, config, fake), "mock_message");
+  assert.equal(calls.length, 2);
+  patient.phone = "081234567891";
+  await assert.rejects(sendInvoice(visit, patient, config, fake));
+  assert.equal(calls.length, 2);
+});

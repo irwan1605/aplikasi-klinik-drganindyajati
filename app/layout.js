@@ -4,6 +4,7 @@ import "./responsive.css";
 import { InstallProvider } from "./Install";
 import "./install.css";
 import "./odontogram.css";
+import "./inventory/invoice.css";
 export const viewport = { themeColor: "#064892" };
 export const metadata = {
   other: { "apple-mobile-web-app-capable": "yes" },

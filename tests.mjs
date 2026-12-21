@@ -106,3 +106,264 @@ test("kode odontogram per gigi dan penanda tambahan", () => {
   assert.equal(facePoints(36).V, facePoints(26).L);
   assert.equal(facePoints(75).M, facePoints(36).M);
 });
+
+import { meanings, describeTooth, bridgeAt } from "./lib/odontogram.mjs";
+test("35 kode panduan, enam arah, dan kombinasi restorasi", () => {
+  const list =
+    "sou non une pre imv imx ano dia att abr car cfr nvt rrx mis mam amf gif cof fis inl onl fmc poc mpc gmc rct ipx meb pob pon abu prd fld acr ← → ↑ ↓ ↶ ↷".split(
+      " ",
+    );
+  for (const code of list) {
+    assert.equal(dentalMarks(36, code.toUpperCase())[0].code, code);
+    assert.ok(describeTooth(36, code).includes(meanings[code]));
+  }
+  for (const note of [
+    "ipx - poc",
+    "prd - acr",
+    "mis - pon",
+    "pob - mis - pon",
+    "O amf - rct",
+  ]) {
+    assert.deepEqual(
+      dentalMarks(35, note).map((m) => m.code),
+      note.replace("O ", "").split(" - "),
+    );
+  }
+  assert.equal(describeTooth(36, "Catatan bebas"), "Catatan bebas");
+});
+test("penghubung jembatan berhenti pada gigi kosong dan beda bahan", () => {
+  const row = [34, 35, 36, 37, 38],
+    notes = {
+      34: "pob - abu",
+      35: "pob - mis - pon",
+      36: "pob - abu",
+      37: "meb",
+    };
+  assert.deepEqual(bridgeAt(row, 0, notes), {
+    type: "pob",
+    left: false,
+    right: true,
+  });
+  assert.deepEqual(bridgeAt(row, 1, notes), {
+    type: "pob",
+    left: true,
+    right: true,
+  });
+  assert.deepEqual(bridgeAt(row, 2, notes), {
+    type: "pob",
+    left: true,
+    right: false,
+  });
+  assert.deepEqual(bridgeAt(row, 3, notes), {
+    type: "meb",
+    left: false,
+    right: false,
+  });
+  assert.equal(bridgeAt(row, 4, notes), null);
+});
+
+import { addDentalCode, locations, surfaceCodes } from "./lib/odontogram.mjs";
+test("klik permukaan mempertahankan catatan, menghindari duplikasi dan memisahkan kode seluruh gigi", () => {
+  for (const face of Object.keys(locations)) {
+    for (const code of surfaceCodes) {
+      const note = addDentalCode(75, "Catatan awal", face, code);
+      assert.equal(note, "Catatan awal; " + face + " " + code);
+      assert.deepEqual(dentalMarks(75, note), [{ faces: face, code }]);
+      assert.equal(addDentalCode(75, note, face, code), note);
+    }
+  }
+  assert.equal(addDentalCode(36, "MOD car", "O", "car"), "MOD car");
+  assert.equal(addDentalCode(36, "O car", "D", "nvt"), "O car; nvt");
+  assert.equal(addDentalCode(36, "", "D", "cof"), "D cof");
+});
+
+import { changeDentalMark } from "./lib/odontogram.mjs";
+test("edit satu permukaan tanpa menghapus catatan, simbol dan permukaan lain", () => {
+  const entry = "Catatan bebas; MOD car - nvt; V gif; L fis";
+  assert.equal(
+    changeDentalMark(36, entry, "O", 0),
+    "Catatan bebas; MD car - nvt; V gif; L fis",
+  );
+  assert.equal(
+    changeDentalMark(36, entry, "O", 0, "cof"),
+    "Catatan bebas; MD car; O cof - nvt; V gif; L fis",
+  );
+  assert.equal(changeDentalMark(36, entry, "V", 0), entry);
+  assert.equal(changeDentalMark(36, "36 car - nvt", "O", 0), "nvt");
+  assert.equal(changeDentalMark(36, "O-car; D cof", "D", 1), "O-car");
+  assert.equal(changeDentalMark(75, "[75] M car", "M", 0), "");
+  assert.equal(changeDentalMark(36, "O car; O cof; rct", "O", 1), "O car; rct");
+  assert.equal(
+    changeDentalMark(36, "O car; O cof; rct", "O", 2, "nvt"),
+    "O car; O cof; nvt",
+  );
+  assert.equal(changeDentalMark(36, "MOD car - nvt", "O", 1), "MOD car");
+  assert.equal(changeDentalMark(36, "O car; ↶; M gif", "O", 1), "O car; M gif");
+});
+
+test("satu kode untuk banyak permukaan gigi", () => {
+  for (const faces of ["MOD", "DOM", "OMD", "DMO", "ODM", "MODM"]) {
+    assert.equal(addDentalCode(36, "", faces, "car"), "MOD car");
+  }
+  const note = addDentalCode(
+    36,
+    "Catatan awal; O car - nvt; L gif",
+    "DMO",
+    "car",
+  );
+  assert.equal(note, "Catatan awal; MOD car - nvt; L gif");
+  assert.equal(addDentalCode(36, note, "MD", "car"), note);
+  assert.equal(
+    changeDentalMark(36, note, "O", 0),
+    "Catatan awal; MD car - nvt; L gif",
+  );
+  assert.equal(addDentalCode(36, "", "", "car"), "");
+  assert.equal(addDentalCode(36, "", "MOD", "rct"), "rct");
+  for (const code of surfaceCodes)
+    assert.equal(addDentalCode(75, "", "LVDOM", code), "MODVL " + code);
+});
+
+import { planToothBatch } from "./lib/odontogram.mjs";
+test("satu kode pada beberapa gigi, tanpa menimpa catatan dan tanpa duplikasi", () => {
+  const before = { 35: "M gif", 36: "Catatan awal", 37: "MOD car - nvt" };
+  const plan = planToothBatch([36, 37, 38], before, {}, "O", "car");
+  assert.deepEqual(plan.notes, {
+    35: "M gif",
+    36: "Catatan awal; O car",
+    37: "MOD car - nvt",
+    38: "O car",
+  });
+  assert.equal(before[36], "Catatan awal");
+  assert.deepEqual(
+    planToothBatch([36, 37, 38], plan.notes, {}, "O", "car").notes,
+    plan.notes,
+  );
+  assert.deepEqual(
+    planToothBatch([75, 74], {}, { 75: "Karies" }, "DMO", "car").notes,
+    { 75: "MOD car", 74: "MOD car" },
+  );
+  assert.deepEqual(planToothBatch([11, 21], {}, {}, "O", "nvt").notes, {
+    11: "nvt",
+    21: "nvt",
+  });
+  const large = { 37: "x".repeat(300) };
+  assert.deepEqual(planToothBatch([36, 37], large, {}, "O", "car"), {
+    notes: large,
+    tooLong: [37],
+  });
+});
+
+import { reviseToothBatch } from "./lib/odontogram.mjs";
+test("edit dan hapus hanya kondisi yang cocok pada beberapa gigi", () => {
+  const notes = {
+    35: "O car",
+    36: "MOD car - nvt",
+    37: "Catatan awal; O car; L gif",
+    38: "O car",
+    48: "M car",
+  };
+  const group = [36, 37, 38, 48];
+  const edited = reviseToothBatch(group, notes, {}, "O", "car", "cof");
+  assert.deepEqual(edited.changed, [36, 37, 38]);
+  assert.deepEqual(edited.notes, {
+    35: "O car",
+    36: "MD car - nvt; O cof",
+    37: "Catatan awal; L gif; O cof",
+    38: "O cof",
+    48: "M car",
+  });
+  const removed = reviseToothBatch(group, edited.notes, {}, "O", "cof");
+  assert.deepEqual(removed.notes, {
+    35: "O car",
+    36: "MD car - nvt",
+    37: "Catatan awal; L gif",
+    48: "M car",
+  });
+  assert.equal(notes[36], "MOD car - nvt");
+  assert.equal(
+    reviseToothBatch([36], notes, {}, "MO", "car", "amf").notes[36],
+    "D car - nvt; MO amf",
+  );
+  assert.equal(
+    reviseToothBatch([36], notes, {}, "", "nvt", "rct").notes[36],
+    "MOD car; rct",
+  );
+  assert.equal(
+    reviseToothBatch([36], { 36: "O car; O cof" }, {}, "O", "car", "cof")
+      .notes[36],
+    "O cof",
+  );
+  assert.deepEqual(
+    reviseToothBatch([36], { 36: "Catatan" }, { 36: "Karies" }, "O", "car")
+      .chart,
+    {},
+  );
+  const big = { 36: "MOD car; " + "x".repeat(291), 37: "O car" };
+  const blocked = reviseToothBatch([36, 37], big, {}, "O", "car", "cof");
+  assert.deepEqual(blocked.tooLong, [36]);
+  assert.deepEqual(blocked.notes, big);
+});
+
+import { recordChange, moveHistory } from "./lib/odontogram-history.mjs";
+test("undo dan redo mengembalikan catatan dan kondisi sebagai satu langkah", () => {
+  const empty = { past: [], future: [] };
+  const before = {
+    chart: { 36: "Karies" },
+    notes: { 37: "MOD car", 38: "O car" },
+  };
+  const after = {
+    chart: {},
+    notes: { 36: "O cof", 37: "MD car; O cof", 38: "O cof" },
+  };
+  const history = recordChange(empty, before, after);
+  assert.equal(history.past.length, 1);
+  const undo = moveHistory(history, after);
+  assert.deepEqual(undo.target.chart, before.chart);
+  assert.deepEqual(undo.target.notes, before.notes);
+  assert.deepEqual(moveHistory(undo.history, before, true).target, after);
+  assert.equal(
+    recordChange(undo.history, before, {
+      ...before,
+      notes: { ...before.notes },
+    }),
+    undo.history,
+  );
+  assert.equal(recordChange(undo.history, before, after).future.length, 0);
+  assert.equal(moveHistory(empty, before), null);
+});
+test("satu sesi pengetikan satu langkah, riwayat dibatasi 100", () => {
+  const group = {};
+  let h = { past: [], future: [] };
+  const state = (i) => ({ chart: {}, notes: { 11: String(i) } });
+  for (let i = 0; i < 5; i++)
+    h = recordChange(h, state(i), state(i + 1), group);
+  assert.equal(h.past.length, 1);
+  assert.deepEqual(moveHistory(h, state(5)).target.notes, state(0).notes);
+  for (let i = 5; i < 115; i++) h = recordChange(h, state(i), state(i + 1));
+  assert.equal(h.past.length, 100);
+});
+import { packHistory, unpackHistory } from "./lib/odontogram-history.mjs";
+import { validateHistory } from "./lib/odontogram-store.mjs";
+test("riwayat bertahan setelah simpan dan buka termasuk redo dan penghapusan", () => {
+  const current = { chart: {}, notes: { 36: "O cof", 37: "L gif" } };
+  const history = {
+    past: [
+      { chart: {}, notes: {} },
+      { chart: { 36: "Karies" }, notes: { 37: "L gif" } },
+    ],
+    future: [
+      { chart: {}, notes: { 38: "M car" } },
+      { chart: {}, notes: { 37: "L gif" } },
+    ],
+  };
+  const stored = validateHistory(
+    JSON.parse(JSON.stringify(packHistory(history, current))),
+  );
+  assert.deepEqual(unpackHistory(stored, current), history);
+  assert.throws(() =>
+    validateHistory({ past: Array(101).fill({}), future: [] }),
+  );
+  assert.throws(() =>
+    validateHistory({ past: [{ notes: { 36: "x".repeat(301) } }], future: [] }),
+  );
+});

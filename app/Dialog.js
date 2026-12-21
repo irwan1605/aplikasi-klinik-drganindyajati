@@ -1,7 +1,8 @@
 import Booking from "./Booking";
 import Procedures from "./masters/Procedures";
 import { poliOf, procedureCost } from "../lib/masters.mjs";
-import { useState } from "react";
+import { useState, useEffect } from "react";
+import { packHistory, unpackHistory } from "../lib/odontogram-history.mjs";
 import { X } from "lucide-react";
 import Prescription, {
   BillLines,
@@ -29,6 +30,81 @@ export default function Dialog({ modal, db, open, send, error, busy }) {
     poliOf(v) === "Gigi" &&
     ["record", "editRecord", "detail"].includes(kind);
   const [printDental, printMode] = useState(false);
+  const editingDental = dental && kind !== "detail";
+  const historyUrl = editingDental && v.id ? "/api/odontogram/" + v.id : null;
+  const [timeline, setTimeline] = useState({ past: [], future: [] });
+  const [storage, setStorage] = useState(
+    historyUrl ? null : { enabled: false },
+  );
+  const [dirty, setDirty] = useState(false);
+  const [closing, setClosing] = useState(false);
+  const [historyError, setHistoryError] = useState("");
+  const [retry, loadAgain] = useState(0);
+  useEffect(() => {
+    if (!historyUrl) return;
+    const controller = new AbortController();
+    fetch(historyUrl, {
+      headers: { "X-Clinic": "1" },
+      cache: "no-store",
+      signal: controller.signal,
+    })
+      .then(async (r) => {
+        if (!r.ok) throw Error();
+        const data = await r.json();
+        if (controller.signal.aborted) return;
+        if (
+          data.version !==
+          JSON.stringify([v.patient, v.record?.updatedAt ?? null])
+        ) {
+          setHistoryError(
+            "Rekam medis berubah. Muat ulang halaman sebelum mengedit.",
+          );
+          return;
+        }
+        const current = data.current ?? {
+          chart: v.record?.chart ?? {},
+          notes: v.record?.notes ?? {},
+        };
+        if (data.past) setTimeline(unpackHistory(data, current));
+        setChart(current.chart);
+        setNotes(current.notes);
+        setStorage({
+          enabled: data.enabled,
+          version: data.version,
+          draft: data.draft,
+        });
+      })
+      .catch(() => {
+        if (!controller.signal.aborted)
+          setHistoryError(
+            "Riwayat tidak dapat dimuat. Coba lagi sebelum menyimpan.",
+          );
+      });
+    return () => controller.abort();
+  }, [historyUrl, retry]);
+  async function closeDialog() {
+    if (!dirty || !storage?.enabled) return open(null);
+    setClosing(true);
+    try {
+      const current = { notes, chart };
+      const r = await fetch(historyUrl, {
+        method: "POST",
+        headers: { "X-Clinic": "1", "Content-Type": "application/json" },
+        body: JSON.stringify({
+          current,
+          version: storage.version,
+          ...packHistory(timeline, current),
+        }),
+      });
+      if (!r.ok) throw Error();
+      open(null);
+    } catch {
+      setHistoryError(
+        "Draf odontogram belum tersimpan. Coba tutup kembali atau simpan rekam medis.",
+      );
+      setClosing(false);
+    }
+  }
   const record = v?.record;
   const [lines, setLines] = useState(
     (record?.drugs || []).map(({ drug, qty, instructions }) => ({
@@ -108,7 +184,8 @@ export default function Dialog({ modal, db, open, send, error, busy }) {
           </h2>
           <button
             className="plain"
-            onClick={() => open(null)}
+            onClick={closeDialog}
+            disabled={busy || closing}
             aria-label="Tutup"
           >
             <X />
@@ -117,6 +194,7 @@ export default function Dialog({ modal, db, open, send, error, busy }) {
         <form
           onSubmit={(e) => {
             e.preventDefault();
+            if (!storage || closing || busy) return;
             const fields = Object.fromEntries(new FormData(e.target));
             if (kind === "archiveStart") {
               const d = db.doctors.find((x) => x.id === fields.doctorId);
@@ -155,6 +233,9 @@ export default function Dialog({ modal, db, open, send, error, busy }) {
                     }
                   : {}),
                 chart,
+                ...(editingDental
+                  ? { history: packHistory(timeline, { notes, chart }) }
+                  : {}),
               },
             );
           }}
@@ -317,7 +398,54 @@ export default function Dialog({ modal, db, open, send, error, busy }) {
                         input(k, title, "area", record?.[k]),
                       )}
                       {dental && (
-                        <Odontogram {...{ chart, notes, setNotes, setChart }} />
+                        <>
+                          {historyError && (
+                            <div role="alert">
+                              {historyError}
+                              {!storage && (
+                                <button
+                                  type="button"
+                                  onClick={() => {
+                                    setHistoryError("");
+                                    loadAgain((x) => x + 1);
+                                  }}
+                                >
+                                  Coba lagi
+                                </button>
+                              )}
+                            </div>
+                          )}
+                          {!storage ? (
+                            !historyError && (
+                              <small>Memuat riwayat odontogram…</small>
+                            )
+                          ) : (
+                            <fieldset
+                              disabled={busy || closing}
+                              style={{ minWidth: 0 }}
+                            >
+                              <small>
+                                {closing
+                                  ? "Menyimpan draf…"
+                                  : storage.draft
+                                    ? "Draf odontogram pribadi dipulihkan. Simpan rekam medis untuk menerapkan perubahan."
+                                    : storage.enabled
+                                      ? "Tutup menyimpan draf odontogram pribadi. Simpan rekam medis untuk memperbarui data resmi."
+                                      : modal.archive
+                                        ? "Riwayat disimpan saat arsip dibuat."
+                                        : "Riwayat hanya tersedia selama formulir terbuka."}
+                              </small>
+                              <Odontogram
+                                {...{ chart, notes, setNotes, setChart }}
+                                savedHistory={timeline}
+                                onHistory={(next) => {
+                                  setTimeline(next);
+                                  setDirty(true);
+                                }}
+                              />
+                            </fieldset>
+                          )}
+                        </>
                       )}
                       {v.archivedRecord ? (
                         <p>
@@ -453,9 +581,11 @@ export default function Dialog({ modal, db, open, send, error, busy }) {
                                     : title}
                                 </b>
                                 <br />
-                                <span>{(k === "rx"
-                                  ? prescriptionText(record)
-                                  : record[k]) || "—"}</span>
+                                <span>
+                                  {(k === "rx"
+                                    ? prescriptionText(record)
+                                    : record[k]) || "—"}
+                                </span>
                               </p>
                             ))}
                             {dental && (
@@ -465,14 +595,21 @@ export default function Dialog({ modal, db, open, send, error, busy }) {
                                   notes={record.notes}
                                 />
                                 <div className="rmSignatures">
-                                  <div>Nama pasien<strong>{p.name}</strong></div>
-                                  <div>Tanda tangan dokter<strong>{v.doctor}</strong></div>
+                                  <div>
+                                    Nama pasien<strong>{p.name}</strong>
+                                  </div>
+                                  <div>
+                                    Tanda tangan dokter
+                                    <strong>{v.doctor}</strong>
+                                  </div>
                                 </div>
                                 <button
                                   type="button"
                                   className="soft"
                                   onClick={async (event) => {
-                                    const logo = event.currentTarget.closest(".clinical").querySelector(".rmLetterhead img");
+                                    const logo = event.currentTarget
+                                      .closest(".clinical")
+                                      .querySelector(".rmLetterhead img");
                                     await logo.decode().catch(() => {});
                                     printMode(true);
                                     requestAnimationFrame(() =>
@@ -513,7 +650,7 @@ export default function Dialog({ modal, db, open, send, error, busy }) {
             "editVisit",
             "editRecord",
           ].includes(kind) && (
-            <button disabled={busy}>
+            <button disabled={busy || !storage || closing}>
               {busy
                 ? "Menyimpan…"
                 : kind === "record"

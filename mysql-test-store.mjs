@@ -40,8 +40,24 @@ export async function temporaryStore(t, snapshot) {
       return this;
     },
     release() {},
-    query: (sql, args) => c.query(isolated(sql), args),
-    execute: (sql, args) => c.execute(isolated(sql), args),
+    query: (sql, args) =>
+      c.query(
+        isolated(sql)
+          .replaceAll("odontogram_history", "test_odontogram_history")
+          .replace(
+            "CREATE TABLE IF NOT EXISTS test_odontogram_history",
+            "CREATE TEMPORARY TABLE IF NOT EXISTS test_odontogram_history",
+          ),
+        args,
+      ),
+    execute: (sql, args) =>
+      c.execute(
+        isolated(sql).replaceAll(
+          "odontogram_history",
+          "test_odontogram_history",
+        ),
+        args,
+      ),
     beginTransaction: () => c.beginTransaction(),
     commit: () => c.commit(),
     rollback: () => c.rollback(),

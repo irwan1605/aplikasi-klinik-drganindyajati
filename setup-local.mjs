@@ -60,6 +60,7 @@ try {
     "schema.sql",
     "db/inventory.sql",
     "db/masters.sql",
+    "db/odontogram-history.sql",
   ].flatMap((file) => fs.readFileSync(file, "utf8").split(";")))
     if (sql.trim()) await c.query(sql);
   await c.query(
@@ -69,7 +70,13 @@ try {
   await c.query(
     "GRANT SELECT, INSERT, UPDATE ON klinik.* TO 'klinik'@'localhost'",
   );
-  for (const table of ["sessions", "accounts", "patients", "visits"])
+  for (const table of [
+    "sessions",
+    "accounts",
+    "patients",
+    "visits",
+    "odontogram_history",
+  ])
     await c.query(
       "GRANT DELETE ON klinik." + table + " TO 'klinik'@'localhost'",
     );

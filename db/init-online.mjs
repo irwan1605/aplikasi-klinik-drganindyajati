@@ -18,7 +18,12 @@ try {
   const [tables] = await pool.query("SHOW TABLES");
   if (tables.length)
     throw Error("Database harus kosong. Tidak ada tabel yang diubah.");
-  for (const file of ["schema.sql", "db/inventory.sql", "db/masters.sql"]) {
+  for (const file of [
+    "schema.sql",
+    "db/inventory.sql",
+    "db/masters.sql",
+    "db/odontogram-history.sql",
+  ]) {
     for (const sql of fs.readFileSync(file, "utf8").split(";")) {
       if (/^CREATE TABLE /i.test(sql.trim())) await pool.query(sql);
     }

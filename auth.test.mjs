@@ -71,6 +71,8 @@ test("hak pasien, superadmin, sesi dan pemulihan sekali pakai", async (t) => {
   await call("login", user);
 
   const patientView = await call("");
+  await call("odontogram/1", undefined, 403);
+  await call("odontogram/1", {}, 403);
   const { role, db, rev } = patientView;
   assert(!patientView.users);
   assert(!db.medicines && !db.batches && !db.moves);
@@ -209,7 +211,31 @@ test("hak pasien, superadmin, sesi dan pemulihan sekali pakai", async (t) => {
     reason: "Revisi",
     status: "1",
   });
+  const history = {
+    past: [{ chart: { 11: null } }],
+    future: [{ notes: { 36: "O cof", 37: "O cof" } }],
+  };
+  if (store.loadHistory) {
+    const { version } = await call("odontogram/1");
+    const draft = {
+      version,
+      ...history,
+      current: { chart: { 11: "Sehat" }, notes: { 36: "O car" } },
+    };
+    await call(
+      "odontogram/1",
+      { ...draft, past: [{ notes: { 99: "O car" } }] },
+      400,
+    );
+    await call("odontogram/1", draft, 204);
+    const restored = await call("odontogram/1");
+    assert.equal(restored.draft, true);
+    assert.deepEqual(restored.current, draft.current);
+    assert.equal((await call("")).db.visits[0].record.notes, undefined);
+    assert.equal(await store.loadHistory(1, "different-owner"), undefined);
+  }
   await update("editRecord", 1, {
+    history,
     s: "A",
     o: "B",
     a: "C",
@@ -217,6 +243,13 @@ test("hak pasien, superadmin, sesi dan pemulihan sekali pakai", async (t) => {
     rx: "",
     chart: { 11: "Sehat" },
   });
+  if (store.loadHistory) {
+    const restored = await call("odontogram/1");
+    assert.equal(restored.draft, false);
+    assert.deepEqual(restored.future, history.future);
+    assert.deepEqual(restored.past, history.past);
+    assert.equal((await call("")).db.visits[0].record.history, undefined);
+  }
   await update("editBill", 1, {
     method: "QRIS",
     fee: "70000",
@@ -228,6 +261,8 @@ test("hak pasien, superadmin, sesi dan pemulihan sekali pakai", async (t) => {
   await update("deleteRecord", 1, {}, 400);
   await update("deleteBill", 1);
   await update("deleteRecord", 1);
+  if (store.loadHistory)
+    assert.equal((await call("odontogram/1")).past, undefined);
   await update("deleteVisit", 2);
   await update("deletePatient", 2);
   await update("patient", 3, { ...user, name: "Profil revisi", allergy: "" });

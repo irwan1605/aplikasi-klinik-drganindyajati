@@ -185,14 +185,14 @@
     display:flex; align-items:center; gap:5mm; border-bottom:2pt solid #104678;
     padding-bottom:1mm; font-size:11pt; color:#104678;
   }
-  .rmLetterhead img { width:30mm; height:20mm }
+  .rmLetterhead img { width:27mm; height:18mm }
   .rmLetterhead strong { display:block; font-size:16pt }
   .printDental .dentalHeading { padding:2mm 0; break-after:avoid }
   .printDental .clinical h3 { font:bold 11pt/1.2 Arial; margin:0 }
   .printDental .dentalHeading p { margin:0; font-size:9.5pt }
   .dialog.printDental .clinical > p {
     display:grid; grid-template-columns:48mm 1fr; gap:2mm;
-    white-space:pre-wrap; font:9.5pt/1.2 Arial; margin:0; padding:1mm 0;
+    white-space:pre-wrap; font:9pt/1.15 Arial; margin:0; padding:0.7mm 0;
     border-top:1px solid #bccbd5; break-inside:avoid;
   }
   .printDental .odontogram { margin-top:2mm; font:8pt/1.1 Arial }
@@ -204,7 +204,7 @@
   .printDental .fdiLine > * { padding:0 1mm; font-size:8pt }
   .printDental .fdiLabels { min-height:3.7mm }
   .printDental .fdiArch { margin:0.7mm auto }
-  .printDental .fdiTooth { width:7.6mm }
+  .printDental .fdiTooth { width:7.2mm }
   .printDental .fdiArch:after { border-width:3px; top:0 }
   .printDental .fdiArch:nth-child(n+3):after { top:auto; bottom:0 }
   .printDental .toothScroll { overflow:visible; break-inside:avoid }
@@ -216,7 +216,7 @@
     text-align:center; break-inside:avoid;
   }
   .rmSignatures > div { width:75mm }
-  .printDental .rmSignatures strong { display:block; font:bold 10pt/1.2 Arial; margin-top:14mm; border-top:1px solid #567189; padding-top:1mm }
+  .printDental .rmSignatures strong { display:block; font:bold 10pt/1.2 Arial; margin-top:12mm; border-top:1px solid #567189; padding-top:1mm }
 }
 .fdiTooth svg, .fdiLegend svg { stroke:#111; stroke-width:1.25; background:white; print-color-adjust:exact }
 .fdiLegend svg { width:24px; height:auto }
@@ -229,3 +229,57 @@
 }
 .fdiPreview { display:flex; align-items:center; gap:8px; font-weight:600; color:#005a57 }
 .fdiPreview svg { flex:none; width:38px; stroke:#111; stroke-width:1.25 }
+.fdiCodes { display:grid; grid-template-columns:repeat(auto-fit,minmax(200px,1fr)); gap:5px }
+.fdiCodes > * { display:flex; align-items:center; gap:8px; background:#f2f7fa; padding:5px; color:#183755; text-align:left; font-size:13px }
+.fdiCodes svg { flex:none; width:32px; stroke:#111; stroke-width:1.25 }
+.fdiCodes button { background:#def5ef; margin:0 }
+.printDental .fdiTooth svg { print-color-adjust:exact; -webkit-print-color-adjust:exact }
+@media print {
+  .printDental .fdiNote { line-height:1.08 }
+}
+.fdiTooth [data-face]:hover { fill:#00a4bc44; stroke:#00849d; stroke-width:2 }
+.surfacePicker {
+  position:fixed; inset:0; margin:auto; padding:16px; border:0;
+  width:min(460px,96vw); max-height:94dvh; border-radius:16px;
+  color:#183755; background:white; box-shadow:0 15px 50px #1234;
+}
+.surfacePicker[open] { display:flex; flex-direction:column; gap:10px }
+.surfacePicker::backdrop { background:#102c47a6 }
+.surfacePicker h3 { margin:0; font-size:18px }
+.surfaceBody { overflow:auto; overscroll-behavior:contain; display:grid; gap:8px; padding:2px }
+.surfaceTop { display:grid; grid-template-columns:32% 1fr; align-items:center; gap:8px }
+.surfaceTop > div,.surfaceChoices { display:grid; grid-template-columns:1fr 1fr; gap:5px }
+.surfacePicker .surfaceBody button { display:block; background:#eef5f9; color:#184461; font-size:13px; padding:7px 5px; margin:0; min-height:40px; border-radius:8px }
+.surfacePicker .surfaceBody button[aria-pressed=true] { background:#006f72; color:white }
+.surfacePicker .surfaceTop > button { background:white; padding:0 }
+.surfacePicker .surfaceTop svg { width:100%; height:auto; max-height:150px; stroke:#111; stroke-width:1.25 }
+.surfacePicker label { display:block; min-width:0; font-size:14px }
+.surfacePicker select,.surfacePicker textarea { font-size:16px; width:100%; min-width:0; padding:8px }
+.surfaceActions { display:flex; justify-content:flex-end; gap:8px }
+.surfaceActions button { margin:0; min-height:42px }
+@media print { .surfacePicker[open] { display:none } }
+.surfaceMark { display:grid; grid-template-columns:minmax(0,1fr) auto auto; align-items:center; gap:6px; font-size:14px; border-bottom:1px solid #d8e4eb; padding-bottom:6px }
+.surfaceMark select { grid-column:1/-1 }
+.surfacePicker .surfaceMark button { padding:6px 10px; color:#006f72 }
+.surfacePicker .surfaceMark button:last-of-type { background:#fff1f0; color:#a32928 }
+.batchStart { margin:0 0 10px }
+.toothBatch { display:grid; grid-template-columns:minmax(0,1fr); gap:8px; background:#edf8f8; border:1px solid #b3dcda; padding:12px; margin-bottom:10px; border-radius:12px }
+.toothBatch select { min-width:0; margin:0; font-size:16px }
+.batchFaces,.batchActions { display:flex; gap:6px; flex-wrap:wrap }
+.batchActions { justify-content:flex-end }
+.toothBatch button { margin:0; min-height:40px }
+.batchFaces button { flex:1; background:white; color:#184461; padding:6px; border:1px solid #b3dcda }
+.toothBatch + .toothScroll .fdiTooth[aria-pressed="true"] { box-shadow:inset 0 0 0 2px #007b78 }
+.toothBatch + .toothScroll .fdiTooth[aria-pressed="true"] svg { background:#bdece6 }
+@media print { .toothBatch, .batchStart { display:none } }
+.batchReview { padding:10px; background:white; border-radius:8px; font-size:14px; overflow-wrap:anywhere; max-height:180px; overflow:auto }
+.batchReview div { padding:5px 0; border-bottom:1px solid #e1ebee }
+.dentalHistory {
+  position:sticky; top:0; z-index:3; display:flex; gap:8px;
+  flex-wrap:wrap; align-items:center; background:white;
+  padding:8px 0; border-bottom:1px solid #c9dfe4
+}
+.odontogram .dentalHistory button { margin:0; min-height:40px; padding:8px 14px; font-size:14px }
+.dentalHistory button:disabled { opacity:.45; cursor:default }
+.dentalHistory small { font-size:12px; color:#49617a }
+@media print { .dentalHistory { display:none } }
